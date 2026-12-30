@@ -1,0 +1,163 @@
+# ============================================================
+#  Пулт · зареждане и поправка
+#  Форматът е описан в uMenuFile.pas и в README.md
+# ============================================================
+:Зареждане и поправка
+
+[bcdedit] Редактор на BCD хранилището (записите за зареждане)
+Активните записи
+	bcdedit /enum
+Всичко, с пълните идентификатори
+	bcdedit /enum all /v
+Записите във firmware (UEFI)
+	bcdedit /enum firmware
+Резервно копие на BCD
+	bcdedit /export %{Файл за копието=C:\bcd-backup.bak}
+Възстанови BCD от копие
+	! Презаписва цялото BCD хранилище с това от файла. Ако файлът не е от тази машина, Windows може да не тръгне.
+	bcdedit /import %{Файл с копието=C:\bcd-backup.bak}
+Време за изчакване на менюто
+	bcdedit /timeout %{Секунди=5}
+Safe Mode при следващото зареждане
+	! Windows ще влиза в Safe Mode при ВСЯКО зареждане, докато не пуснеш "Махни Safe Mode".
+	bcdedit /set {current} safeboot minimal
+Safe Mode с мрежа при следващото зареждане
+	! Windows ще влиза в Safe Mode при ВСЯКО зареждане, докато не пуснеш "Махни Safe Mode".
+	bcdedit /set {current} safeboot network
+Махни Safe Mode
+	bcdedit /deletevalue {current} safeboot
+Старото F8 меню: включи
+	bcdedit /set {default} bootmenupolicy legacy
+Старото F8 меню: изключи
+	bcdedit /set {default} bootmenupolicy standard
+Лог на зареждането (ntbtlog.txt): включи
+	bcdedit /set {current} bootlog yes
+Лог на зареждането: изключи
+	bcdedit /set {current} bootlog no
+Хипервайзор при зареждане: изключи
+	! Hyper-V, WSL2 и Sandbox спират да работят до "включи" и рестарт.
+	bcdedit /set hypervisorlaunchtype off
+Хипервайзор при зареждане: включи
+	bcdedit /set hypervisorlaunchtype auto
+Тестово подписване на драйвери: включи
+	! Позволява неподписани драйвери. При включен Secure Boot командата отказва.
+	bcdedit /set testsigning on
+Тестово подписване на драйвери: изключи
+	bcdedit /set testsigning off
+Изтрий запис
+	! Записът изчезва от менюто за зареждане. Направи резервно копие преди това.
+	bcdedit /delete %{Идентификатор на записа}
+
+[bcdboot] Създава наново файловете за зареждане
+Поправи файловете за зареждане (UEFI и BIOS)
+	! Презаписва boot файловете на системния дял с тези от посочената Windows папка.
+	bcdboot %{Папка на Windows=C:\Windows} /f ALL
+Поправи върху посочен EFI дял
+	! Презаписва boot файловете на посочения дял. Дялът трябва да е с буква (mountvol S: /s).
+	bcdboot %{Папка на Windows=C:\Windows} /s %{Буква на EFI дяла=S:} /f UEFI
+
+[bootsect] Boot сектор на дял или диск
+	? bootsect /help
+Обнови boot кода на системния дял (BOOTMGR)
+	! Презаписва boot сектора. Засяга само зареждане през BIOS/MBR.
+	bootsect /nt60 SYS
+Обнови boot кода и MBR-а
+	! Презаписва boot сектора И главния boot запис на диска.
+	bootsect /nt60 SYS /mbr
+
+[mbr2gpt] Превръща диск от MBR в GPT без загуба на данни
+Провери дали дискът може да се превърне
+	mbr2gpt /validate /disk:%{Номер на диск=0} /allowFullOS
+Превърни диска в GPT
+	! Променя таблицата на дяловете. После firmware-ът трябва да се превключи на UEFI, иначе машината не тръгва.
+	mbr2gpt /convert /disk:%{Номер на диск=0} /allowFullOS
+
+[reagentc] Средата за възстановяване (Windows RE)
+Състояние
+	reagentc /info
+Включи
+	reagentc /enable
+Изключи
+	reagentc /disable
+Следващото зареждане да влезе в RE
+	reagentc /boottore
+
+[sfc] Проверка и поправка на системните файлове
+Провери и поправи
+	sfc /scannow
+Само провери
+	sfc /verifyonly
+Провери един файл
+	sfc /verifyfile=%{Пълен път до файла}
+Поправи един файл
+	sfc /scanfile=%{Пълен път до файла}
+Какво е поправял (редовете [SR] от CBS.log)
+	findstr /c:"[SR]" %windir%\Logs\CBS\CBS.log
+
+[dism] Обслужване на образа (за features има dismtui)
+Бърза проверка (CheckHealth)
+	dism /Online /Cleanup-Image /CheckHealth
+Пълна проверка (ScanHealth)
+	dism /Online /Cleanup-Image /ScanHealth
+Поправи (RestoreHealth)
+	dism /Online /Cleanup-Image /RestoreHealth
+Анализ на component store
+	dism /Online /Cleanup-Image /AnalyzeComponentStore
+Почисти component store
+	dism /Online /Cleanup-Image /StartComponentCleanup
+Почисти + ResetBase
+	! Трие всички стари версии на компонентите. После инсталираните обновления не могат да се махат.
+	dism /Online /Cleanup-Image /StartComponentCleanup /ResetBase
+Инсталирани пакети
+	dism /Online /Get-Packages /Format:Table
+Features и състоянието им
+	dism /Online /Get-Features /Format:Table
+Capabilities (FOD)
+	dism /Online /Get-Capabilities /Format:Table
+Външни драйвери в driver store
+	dism /Online /Get-Drivers /Format:Table
+Изнеси външните драйвери в папка
+	dism /Online /Export-Driver /Destination:%{Папка (да съществува)=C:\Drivers}
+Издание на Windows
+	dism /Online /Get-CurrentEdition
+Към кои издания може да се мине
+	dism /Online /Get-TargetEditions
+Езикови настройки на образа
+	dism /Online /Get-Intl
+
+[shutdown] Рестарт и изключване
+Рестарт сега
+	! Рестартира машината веднага. Незаписаното се губи.
+	shutdown /r /t 0
+Изключи сега
+	! Изключва машината веднага. Незаписаното се губи.
+	shutdown /s /t 0
+Рестарт във firmware (UEFI настройките)
+	! Рестартира веднага и влиза в настройките на UEFI.
+	shutdown /r /fw /t 0
+Рестарт в менюто за възстановяване
+	! Рестартира веднага и отваря разширените опции за зареждане.
+	shutdown /r /o /t 0
+Хибернация
+	shutdown /h
+Изключи след N секунди
+	shutdown /s /t %{Секунди=3600}
+Откажи насроченото изключване
+	shutdown /a
+
+[verifier] Driver Verifier
+Текущи настройки
+	verifier /querysettings
+Статистика от проверяваните драйвери
+	verifier /query
+Изключи Driver Verifier
+	verifier /reset
+Отвори графичния управител
+	@verifiergui
+
+[sxstrace] Проследяване на side-by-side (грешки "неправилна конфигурация")
+	? sxstrace
+Запиши следа (Enter спира записа)
+	~sxstrace trace -logfile:%{Файл за следата=C:\sxstrace.etl}
+Превърни следата в текст
+	sxstrace parse -logfile:%{Файл за следата=C:\sxstrace.etl} -outfile:%{Текстов файл=C:\sxstrace.txt}

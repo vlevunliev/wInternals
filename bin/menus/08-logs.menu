@@ -1,0 +1,103 @@
+# ============================================================
+#  Пулт · логове и производителност
+# ============================================================
+:Логове и производителност
+
+[wevtutil] Журналите на събитията
+Всички журнали (над хиляда)
+	wevtutil el
+Настройки на журнал
+	wevtutil gl %{Журнал=System}
+Размер и брой записи
+	wevtutil gli %{Журнал=System}
+Последните N събития
+	wevtutil qe %{Журнал=System} /c:%{Брой=20} /rd:true /f:text
+Последните грешки и критични
+	wevtutil qe %{Журнал=System} /q:"*[System[(Level=1 or Level=2)]]" /c:%{Брой=30} /rd:true /f:text
+Събитията с даден номер
+	wevtutil qe %{Журнал=Security} /q:"*[System[(EventID=%{Номер на събитие=4624})]]" /c:%{Брой=20} /rd:true /f:text
+Пускания, спирания и сривове на машината
+	wevtutil qe System /q:"*[System[(EventID=6005 or EventID=6006 or EventID=6008 or EventID=41 or EventID=1074)]]" /c:40 /rd:true /f:text
+Чети от .evtx файл
+	wevtutil qe %{EVTX файл} /lf:true /c:%{Брой=50} /rd:true /f:text
+Изнеси журнал в .evtx
+	wevtutil epl %{Журнал=System} %{Файл=C:\System.evtx}
+Доставчиците на събития
+	wevtutil ep
+Какви събития издава доставчик
+	wevtutil gp %{Доставчик=Microsoft-Windows-Kernel-Power} /ge:true
+Изчисти журнал
+	! Изтрива всички записи в журнала.
+	wevtutil cl %{Журнал}
+
+[wecutil] Събиране на събития от други машини
+Абонаментите
+	wecutil es
+
+[eventcreate] Записва собствено събитие
+Запиши събитие в Application
+	eventcreate /l APPLICATION /t INFORMATION /id %{Номер (1-1000)=100} /so %{Източник=Pult} /d "%{Текст}"
+
+[logman] ETW сесии и data collectors
+Работещите ETW сесии
+	logman query -ets
+Data collector наборите
+	logman query
+Всички ETW доставчици
+	logman query providers
+Какво издава един доставчик
+	logman query providers "%{Доставчик=Microsoft-Windows-Kernel-Process}"
+Доставчиците, регистрирани от процес
+	logman query providers -pid %{PID}
+Пусни ETW сесия към файл
+	logman start %{Име на сесията=pult} -p "%{Доставчик}" -o %{Файл=C:\pult.etl} -ets
+Спри ETW сесия
+	logman stop %{Име на сесията=pult} -ets
+
+[tracerpt] Превръща .etl и .evtx в четим вид
+ETL към XML + обобщение
+	tracerpt %{ETL файл} -o %{Изход=C:\trace.xml} -of XML -summary %{Обобщение=C:\trace-summary.txt} -y
+EVTX към CSV
+	tracerpt %{EVTX файл} -o %{Изход=C:\events.csv} -of CSV -y
+
+[typeperf] Броячи за производителност на живо
+Броячите на един обект
+	typeperf -q %{Обект=Processor}
+Процесор и свободна памет (Esc прекъсва)
+	typeperf "\Processor(_Total)\%% Processor Time" "\Memory\Available MBytes" -si 1
+Натоварване на дисковете (Esc прекъсва)
+	typeperf "\PhysicalDisk(_Total)\Disk Bytes/sec" "\PhysicalDisk(_Total)\Current Disk Queue Length" -si 1
+Трафик по адаптери (Esc прекъсва)
+	typeperf "\Network Interface(*)\Bytes Total/sec" -si 1
+Произволен брояч
+	typeperf "%{Брояч}" -si %{Интервал в секунди=1}
+
+[relog] Преработва записани броячи
+BLG към CSV
+	relog %{BLG файл} -f CSV -o %{Изход=C:\counters.csv} -y
+
+[lodctr] Регистрацията на броячите
+Регистрираните доставчици на броячи
+	lodctr /q
+Преизгради броячите
+	! Преизгражда регистрацията на всички броячи от системните файлове.
+	lodctr /r
+
+[unlodctr] Маха броячите на услуга или драйвер
+
+[wpr] Windows Performance Recorder
+	? wpr -help
+Наличните профили
+	wpr -profiles
+Върви ли запис
+	wpr -status
+Започни запис (общ профил)
+	wpr -start GeneralProfile
+Спри и запиши
+	wpr -stop %{ETL файл=C:\wpr.etl}
+Откажи записа
+	wpr -cancel
+
+# Свързани, но другаде: pktmon и netsh trace (03-net.menu), sxstrace
+# (01-boot.menu), auditpol (07-sec.menu), powercfg /srumutil (05-system.menu).
+# Графичните perfmon и resmon са в 10-panels.menu.

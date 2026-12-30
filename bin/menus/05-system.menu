@@ -1,0 +1,308 @@
+# ============================================================
+#  Пулт · система и хардуер
+# ============================================================
+:Система и хардуер
+
+[systeminfo] Обобщени сведения за машината
+Сведения за системата
+	systeminfo
+За отдалечена машина
+	systeminfo /s %{Компютър}
+
+[driverquery] Заредените драйвери
+Всички драйвери, подробно
+	driverquery /v /fo list
+Подписани ли са
+	driverquery /si
+Кратък списък
+	driverquery /fo table
+
+[pnputil] Устройства и driver store
+Външните драйвери в driver store
+	pnputil /enum-drivers
+Свързаните устройства
+	pnputil /enum-devices /connected
+Устройствата с проблем
+	pnputil /enum-devices /problem
+Устройствата от един клас
+	pnputil /enum-devices /class %{Клас=Net} /drivers
+Интерфейси на устройствата
+	pnputil /enum-interfaces
+Добави и инсталирай драйвер
+	pnputil /add-driver %{INF файл} /install
+Изнеси всички драйвери в папка
+	pnputil /export-driver * %{Папка (да съществува)=C:\Drivers}
+Потърси нов хардуер
+	pnputil /scan-devices
+Рестартирай устройство
+	pnputil /restart-device "%{Instance ID}"
+Изключи устройство
+	pnputil /disable-device "%{Instance ID}"
+Включи устройство
+	pnputil /enable-device "%{Instance ID}"
+Махни устройство
+	! Устройството се деинсталира. Ще се появи пак при следващото сканиране, ако е свързано.
+	pnputil /remove-device "%{Instance ID}"
+Изтрий драйвер от driver store
+	! Маха пакета и го деинсталира от устройствата, които го ползват.
+	pnputil /delete-driver %{Име (oemNN.inf)} /uninstall
+
+[powercfg] Захранване, сън, батерия
+Плановете
+	powercfg /list
+Активният план
+	powercfg /getactivescheme
+Смени активния план
+	powercfg /setactive %{GUID на плана}
+Кои състояния на сън се поддържат
+	powercfg /a
+Кой пречи на заспиването
+	powercfg /requests
+Какво събуди машината последно
+	powercfg /lastwake
+Таймери за събуждане
+	powercfg /waketimers
+Кои устройства могат да я събудят
+	powercfg /devicequery wake_armed
+Доклад за енергията (трае 60 секунди)
+	powercfg /energy /output %{HTML файл=C:\energy.html}
+Доклад за батерията
+	powercfg /batteryreport /output %{HTML файл=C:\battery.html}
+Доклад за съня (sleep study)
+	powercfg /sleepstudy /output %{HTML файл=C:\sleepstudy.html}
+Изсипи SRUM (кой колко енергия е ял)
+	powercfg /srumutil /output %{CSV файл=C:\srum.csv} /csv
+Хибернация: изключи (маха hiberfil.sys)
+	powercfg /h off
+Хибернация: включи
+	powercfg /h on
+Заспиване на ток след N минути (0 = никога)
+	powercfg /change standby-timeout-ac %{Минути=0}
+Гасене на екрана на ток след N минути
+	powercfg /change monitor-timeout-ac %{Минути=15}
+Добави плана Ultimate Performance
+	powercfg /duplicatescheme e9a42b02-d5df-448d-aa00-03f14749eb61
+
+[tzutil] Часова зона
+Текущата
+	tzutil /g
+Всички зони
+	tzutil /l
+Смени зоната
+	tzutil /s "%{Зона=FLE Standard Time}"
+
+[w32tm] Услугата за време
+Състояние
+	w32tm /query /status
+Източник
+	w32tm /query /source
+Сървъри
+	w32tm /query /peers
+Настройки
+	w32tm /query /configuration
+Сверка сега
+	w32tm /resync /force
+Разлика със сървър
+	w32tm /stripchart /computer:%{Сървър=time.windows.com} /samples:5 /dataonly
+Смени сървъра
+	w32tm /config /manualpeerlist:"%{Сървър=pool.ntp.org}" /syncfromflags:manual /update
+Часова зона и лятно време
+	w32tm /tz
+
+[reg] Регистърът
+Покажи ключ
+	reg query "%{Ключ=HKLM\SOFTWARE\Microsoft\Windows NT\CurrentVersion}"
+Търси текст под ключ
+	reg query "%{Ключ=HKLM\SOFTWARE}" /s /f "%{Текст}"
+Автостарт: за всички потребители
+	reg query HKLM\SOFTWARE\Microsoft\Windows\CurrentVersion\Run
+Автостарт: за текущия потребител
+	reg query HKCU\SOFTWARE\Microsoft\Windows\CurrentVersion\Run
+Изнеси ключ в .reg файл
+	reg export "%{Ключ}" %{Файл=export.reg} /y
+Запиши стойност
+	reg add "%{Ключ}" /v %{Име на стойността} /t %{Тип=REG_DWORD} /d %{Данни} /f
+Запази hive във файл
+	reg save "%{Ключ=HKLM\SYSTEM}" %{Файл=system.hiv} /y
+Зареди чужд hive
+	reg load HKLM\%{Име под HKLM=Offline} %{Hive файл}
+Разкачи зареден hive
+	reg unload HKLM\%{Име под HKLM=Offline}
+Внеси .reg файл
+	! Записва в регистъра всичко от файла, без да пита.
+	reg import %{Файл}
+Изтрий стойност
+	! Изтрива стойността без връщане.
+	reg delete "%{Ключ}" /v %{Име на стойността} /f
+Изтрий ключ
+	! Изтрива ключа с всичко под него, без връщане.
+	reg delete "%{Ключ}" /f
+
+[winsat] Измерване на производителността
+Диск: последователно четене
+	winsat disk -seq -read -drive %{Буква без двоеточие=c}
+Диск: произволен запис
+	winsat disk -ran -write -drive %{Буква без двоеточие=c}
+Памет
+	winsat mem
+Процесор
+	winsat cpuformal
+Пълната оценка (няколко минути)
+	winsat formal
+
+[wsl] Windows Subsystem for Linux
+	? wsl --help
+Състояние
+	wsl --status
+Инсталирани дистрибуции
+	wsl -l -v
+Достъпни за инсталиране
+	wsl --list --online
+Спри всички
+	wsl --shutdown
+Обнови WSL
+	wsl --update
+Изнеси дистрибуция в tar
+	wsl --export %{Дистрибуция} %{Файл=distro.tar}
+Влез
+	~wsl
+Махни дистрибуция
+	! Изтрива дистрибуцията с всичките ѝ файлове.
+	wsl --unregister %{Дистрибуция}
+
+[cscript] Windows Script Host (slmgr и други .vbs)
+	? cscript /?
+Лиценз: подробно
+	cscript //nologo %windir%\System32\slmgr.vbs /dlv
+Лиценз: докога важи
+	cscript //nologo %windir%\System32\slmgr.vbs /xpr
+Пусни скрипт
+	cscript //nologo %{Скрипт (.vbs, .js)}
+
+[licensingdiag] Диагностика на лицензирането
+Събери доклад
+	licensingdiag -report %{XML файл=C:\licensing.xml} -log %{CAB файл=C:\licensing.cab}
+
+[mofcomp] MOF компилатор (WMI)
+Провери синтаксиса
+	mofcomp -check %{MOF файл}
+Компилирай в хранилището
+	mofcomp %{MOF файл}
+
+[winmgmt] WMI хранилището
+Провери хранилището
+	winmgmt /verifyrepository
+Поправи хранилището
+	! Преизгражда хранилището от каквото е четимо. Част от регистрираните класове може да изчезнат.
+	winmgmt /salvagerepository
+
+[MdmDiagnosticsTool] Диагностика на MDM и Autopilot
+	? MdmDiagnosticsTool
+Доклад в папка
+	MdmDiagnosticsTool -out %{Папка=C:\mdm}
+
+[dispdiag] Диагностика на дисплеите
+	? dispdiag -?
+Събери данни във файл
+	dispdiag -out %{Файл=C:\dispdiag.dat}
+
+[vulkaninfo] Какво поддържа видеодрайверът (Vulkan)
+	? vulkaninfo --help
+Обобщение
+	vulkaninfo --summary
+
+[clinfo] Какво поддържа видеодрайверът (OpenCL)
+	? -
+Сведения
+	clinfo
+
+[wsreset] Кешът на Microsoft Store
+	? -
+Нулирай кеша на Store
+	@wsreset
+
+[wscollect] Логовете на Microsoft Store
+	? -
+Събери логовете (слага CAB на работния плот)
+	wscollect
+
+[setx] Постоянни променливи на средата
+За текущия потребител
+	setx %{Име} "%{Стойност}"
+За цялата машина
+	setx %{Име} "%{Стойност}" /M
+
+[mode.com] Портове и конзола
+Състояние на устройствата (COM, CON)
+	mode.com
+
+[cmd] Командният интерпретатор
+Отвори cmd
+	~cmd
+Променливите на средата
+	cmd /c set
+Версия на Windows
+	cmd /c ver
+
+[sudo] sudo за Windows (от 24H2, включва се от Settings)
+	? sudo --help
+Пусни команда с права
+	~sudo %{Команда}
+
+[edit] Microsoft Edit (конзолен редактор)
+	? edit --help
+Редактирай файл
+	~edit %{Файл}
+
+[msiexec] Windows Installer
+	? -
+Инсталирай MSI
+	@msiexec /i "%{MSI файл}"
+Инсталирай с подробен лог
+	@msiexec /i "%{MSI файл}" /l*v "%{Лог файл=C:\msi.log}"
+Разопаковай MSI в папка (без инсталация)
+	@msiexec /a "%{MSI файл}" /qb TARGETDIR="%{Папка}"
+Поправи инсталация
+	@msiexec /fa "%{MSI файл}"
+Деинсталирай
+	! Деинсталира продукта.
+	@msiexec /x "%{MSI файл или код на продукта}"
+
+[wusa] Самостоятелни обновления (.msu)
+	? -
+Инсталирай MSU
+	@wusa "%{MSU файл}"
+Деинсталирай обновление
+	! Деинсталира обновлението. Обикновено иска рестарт.
+	@wusa /uninstall /kb:%{Номер на KB}
+
+[UsoClient] Windows Update отдолу
+	? -
+Провери за обновления
+	@UsoClient StartInteractiveScan
+Свали намерените
+	@UsoClient StartDownload
+Инсталирай свалените
+	@UsoClient StartInstall
+Рестартирай за довършване
+	! Рестартира машината, за да довърши обновленията.
+	@UsoClient RestartDevice
+
+[regsvr32] Регистрира COM библиотеки
+	? -
+Регистрирай
+	@regsvr32 "%{DLL или OCX}"
+Отрегистрирай
+	@regsvr32 /u "%{DLL или OCX}"
+
+[msinfo32] System Information като отчет
+	? -
+Запиши пълен отчет в текстов файл
+	@msinfo32 /report "%{Файл=C:\msinfo.txt}"
+
+[dxdiag] DirectX диагностика като отчет
+	? -
+Запиши отчет в текстов файл
+	@dxdiag /t "%{Файл=C:\dxdiag.txt}"
+
+# Не са включени: wmic (махнат от Windows), chcp, help.

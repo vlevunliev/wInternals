@@ -1,0 +1,280 @@
+# ============================================================
+#  Пулт · дискове и томове
+# ============================================================
+:Дискове и томове
+
+[diskpart] Дялове, томове, виртуални дискове
+Дискове, томове и виртуални дискове
+	(echo list disk& echo list volume& echo list vdisk) | diskpart
+Подробно за един диск
+	(echo select disk %{Номер на диск=0}& echo detail disk& echo list partition) | diskpart
+Подробно за един том
+	(echo select volume %{Номер или буква на том=C}& echo detail volume) | diskpart
+Отвори diskpart
+	~diskpart
+
+[chkdsk] Проверка на файловата система
+Само провери (нищо не пипа)
+	chkdsk %{Том=C:}
+Онлайн сканиране (NTFS)
+	chkdsk %{Том=C:} /scan
+Поправи грешките
+	! За системния том ще поиска проверката да стане при следващия рестарт.
+	~chkdsk %{Том=C:} /f
+Поправи + търси лоши сектори
+	! Може да отнеме часове. За системния том става при следващия рестарт.
+	~chkdsk %{Том=C:} /r
+
+[chkntfs] Автоматичната проверка при зареждане
+Насрочена ли е проверка
+	chkntfs %{Том=C:}
+Изключи том от проверката при зареждане
+	chkntfs /x %{Том=C:}
+Върни поведението по подразбиране
+	chkntfs /d
+
+[format.com] Форматиране
+Бързо форматиране
+	! ИЗТРИВА ВСИЧКО на тома. Провери буквата два пъти.
+	~format.com %{Том=E:} /fs:%{Файлова система=NTFS} /q /v:%{Етикет=DATA}
+
+[convert] FAT/FAT32 към NTFS без загуба на данни
+Превърни том в NTFS
+	! Връщане към FAT няма. Томът трябва да има свободно място.
+	~convert %{Том=E:} /fs:ntfs
+
+[label] Етикет на том
+Смени етикета
+	label %{Том=E:} %{Нов етикет}
+
+[defrag] Оптимизация (дефрагментиране и TRIM)
+Анализ
+	defrag %{Том=C:} /A /V
+Оптимизирай според вида на носителя
+	defrag %{Том=C:} /O /U /V
+TRIM на целия том (SSD)
+	defrag %{Том=C:} /L /U /V
+Събери свободното място
+	defrag %{Том=C:} /X /U /V
+Оптимизирай всички томове
+	defrag /C /O /U
+
+[fsutil] Вътрешностите на файловата система
+Дялове с букви
+	fsutil fsinfo drives
+NTFS параметри на том
+	fsutil fsinfo ntfsinfo %{Том=C:}
+Сведения за тома
+	fsutil fsinfo volumeinfo %{Том=C:}
+Физически и логически сектор
+	fsutil fsinfo sectorinfo %{Том=C:}
+Статистика на файловата система
+	fsutil fsinfo statistics %{Том=C:}
+Свободно място
+	fsutil volume diskfree %{Том=C:}
+Къде е отишло мястото (системни файлове, сенки и др.)
+	fsutil volume allocationreport %{Том=C:}
+Маркиран ли е томът за проверка (dirty)
+	fsutil dirty query %{Том=C:}
+Маркирай тома за проверка при зареждане
+	! При следващия рестарт ще тръгне chkdsk за този том.
+	fsutil dirty set %{Том=C:}
+USN журнал: състояние
+	fsutil usn queryjournal %{Том=C:}
+USN журнал: създай (32 MB)
+	fsutil usn createjournal m=33554432 a=8388608 %{Том=C:}
+TRIM: включен ли е (0 = включен)
+	fsutil behavior query DisableDeleteNotify
+Last access time: състояние
+	fsutil behavior query disablelastaccess
+Кратки имена 8.3: състояние
+	fsutil 8dot3name query %{Том=C:}
+Запазеното място за обновления
+	fsutil storagereserve query %{Том=C:}
+Всичко за един файл (атрибути, потоци, extents)
+	fsutil file layout %{Файл}
+Къде на диска лежи файлът (extents)
+	fsutil file queryextents %{Файл}
+Твърдите връзки към файл
+	fsutil hardlink list %{Файл}
+Reparse точка (junction, symlink, WOF)
+	fsutil reparsepoint query %{Път}
+Създай празен файл с размер
+	fsutil file createnew %{Файл} %{Размер в байтове=1048576}
+Транзакционният мениджър на тома
+	fsutil resource info %{Корен на том=C:\}
+
+[ktmutil] Транзакциите на ядрото (KTM)
+	? ktmutil
+Транзакционни мениджъри
+	ktmutil tm list
+Активни транзакции
+	ktmutil tx list
+
+[mountvol] Точки на монтиране и букви
+Томове и къде са монтирани
+	mountvol
+Монтирай EFI системния дял
+	mountvol %{Буква=S:} /s
+Откачи буква
+	mountvol %{Буква=S:} /d
+Изчисти остарелите точки на монтиране
+	mountvol /r
+
+[subst] Виртуална буква към папка
+Текущите
+	subst
+Създай
+	subst %{Буква=X:} %{Папка}
+Махни
+	subst %{Буква=X:} /d
+
+[compact] NTFS и WOF компресия
+Компресирана ли е системата (CompactOS)
+	compact /compactos:query
+Компресирай системата (CompactOS)
+	! Свива системните файлове. Отнема 10-20 минути и леко забавя четенето им.
+	compact /compactos:always
+Разкомпресирай системата
+	compact /compactos:never
+Състояние на папка
+	compact /s:%{Папка} /q
+Компресирай папка с LZX (WOF)
+	compact /c /s:%{Папка} /exe:lzx /i /q
+Разкомпресирай папка (WOF)
+	compact /u /s:%{Папка} /exe /i /q
+
+[cipher] EFS шифроване и изтриване на свободното място
+Състояние на папка
+	cipher %{Папка}
+Сведения за шифрован файл
+	cipher /c %{Файл}
+Всички шифровани файлове на локалните дискове
+	cipher /u /n
+Затрий свободното място
+	! Записва три пъти върху цялото свободно място на тома. Отнема часове и товари SSD.
+	cipher /w:%{Папка на тома=C:\}
+
+[vssadmin] Сенчести копия (VSS)
+Сенчестите копия
+	vssadmin list shadows
+Колко място заемат
+	vssadmin list shadowstorage
+VSS writers и състоянието им
+	vssadmin list writers
+Доставчици
+	vssadmin list providers
+Томове, годни за сенчести копия
+	vssadmin list volumes
+Ограничи мястото за копията
+	vssadmin resize shadowstorage /for=%{Том=C:} /on=%{Том=C:} /maxsize=%{Максимум=10GB}
+Изтрий най-старото копие
+	! Изтрива най-старата точка за възстановяване на тома.
+	vssadmin delete shadows /for=%{Том=C:} /oldest /quiet
+Изтрий всички копия на том
+	! Изтрива ВСИЧКИ точки за възстановяване и предишни версии на тома.
+	vssadmin delete shadows /for=%{Том=C:} /all /quiet
+
+[wbadmin] Архивиране (Windows Backup)
+Наличните архиви
+	wbadmin get versions
+Какво има в архив
+	wbadmin get items -version:%{Версия (от списъка)}
+Дискове
+	wbadmin get disks
+Върви ли архивиране в момента
+	wbadmin get status
+Архивирай системата
+	wbadmin start backup -backupTarget:%{Цел=E:} -include:C: -allCritical -quiet
+Изтрий каталога с архиви
+	! Изтрива сведенията за всички архиви. Самите архиви остават, но трябва да се посочват ръчно.
+	wbadmin delete catalog -quiet
+
+[manage-bde] BitLocker
+	? manage-bde -?
+Състояние на всички томове
+	manage-bde -status
+Защити на том (и ключът за възстановяване)
+	manage-bde -protectors -get %{Том=C:}
+Спри защитата за един рестарт (преди обновяване на BIOS)
+	manage-bde -protectors -disable %{Том=C:} -RebootCount 1
+Върни защитата
+	manage-bde -protectors -enable %{Том=C:}
+Заключи том
+	manage-bde -lock %{Том=D:}
+Отключи том с ключа за възстановяване
+	manage-bde -unlock %{Том=D:} -RecoveryPassword %{48-цифрен ключ}
+Декриптирай том
+	! Маха BitLocker от тома. Декриптирането отнема часове.
+	manage-bde -off %{Том=C:}
+
+[repair-bde] Вади данни от повреден BitLocker том
+	? repair-bde -?
+
+[bdehdcfg] Подготвя диска за BitLocker
+	? bdehdcfg -?
+Състояние на дяловете
+	bdehdcfg -driveinfo
+
+[fltmc] Филтърните драйвери на файловата система
+Заредени филтри
+	fltmc filters
+Към кои томове са закачени
+	fltmc instances
+Томове
+	fltmc volumes
+Филтрите на един том
+	fltmc instances -v %{Том=C:}
+Разкачи филтър
+	! Антивирус, шифроване и архивиране работят през филтри. Разкачането може да ги счупи до рестарт.
+	fltmc unload %{Име на филтър}
+
+[diskusage] Заето място по папки (вградено от Windows 10 21H1)
+Най-големите папки
+	diskusage /h /t=%{Колко=30} %{Папка=C:\}
+Най-големите файлове
+	diskusage /h /u=%{Колко=30} %{Папка=C:\}
+Дърво до дълбочина N
+	diskusage /h /d=%{Дълбочина=2} %{Папка=C:\}
+
+[diskperf] Броячите за производителност на дисковете
+Състояние
+	diskperf
+Включи
+	diskperf -y
+Изключи
+	diskperf -n
+
+[stordiag] Диагностика на дисковете и файловата система
+Събери диагностика в папка
+	stordiag -collectEtw -checkfsconsistency -out %{Папка=C:\stordiag}
+
+[refsutil] ReFS: диагностика и спасяване
+	? refsutil
+Диагностика на ReFS том
+	refsutil salvage -D %{ReFS том} %{Работна папка}
+
+[iscsicli] iSCSI инициатор
+	? iscsicli
+Открити цели
+	iscsicli ListTargets
+Портали
+	iscsicli ListTargetPortals
+Активни сесии
+	iscsicli SessionList
+Добави портал
+	iscsicli QAddTargetPortal %{IP на портала}
+Влез в цел
+	iscsicli QLoginTarget %{IQN на целта}
+
+[diskraid] RAID подсистеми през VDS (иска хардуерен доставчик)
+	? -
+Отвори diskraid
+	~diskraid
+
+[recover] Чете каквото може от файл с лоши сектори
+Спаси файл
+	recover %{Пълен път до файла}
+
+# Не са включени: pwlauncher (Windows To Go, спрян), spaceutil и DiskSnapshot
+# (виж 11-dark.menu, не знаем какво приемат).

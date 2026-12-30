@@ -1,0 +1,441 @@
+# ============================================================
+#  Пулт · панели, конзоли и настройки
+#
+#  Всичко тук е графично: пуска се през ShellExecute (префикс @),
+#  без изчакване. Имената в скобите са групи, а не програми.
+# ============================================================
+:Панели, конзоли, настройки
+
+[cpl] Аплетите на контролния панел (.cpl файловете)
+	? -
+Програми и компоненти (appwiz.cpl)
+	@control appwiz.cpl
+Мрежови връзки (ncpa.cpl)
+	@control ncpa.cpl
+Свойства на системата (sysdm.cpl)
+	@control sysdm.cpl
+Звук (mmsys.cpl)
+	@control mmsys.cpl
+Звук: записващи устройства
+	@control mmsys.cpl,,1
+Мишка (main.cpl)
+	@control main.cpl
+Клавиатура
+	@control keyboard
+Захранване (powercfg.cpl)
+	@control powercfg.cpl
+Захранване: разширените настройки на плана
+	@control powercfg.cpl,,1
+Регион и формати (intl.cpl)
+	@control intl.cpl
+Дата и час (timedate.cpl)
+	@control timedate.cpl
+Допълнителни часовници
+	@control timedate.cpl,,1
+Защитна стена (firewall.cpl)
+	@control firewall.cpl
+Интернет опции (inetcpl.cpl)
+	@control inetcpl.cpl
+Диспечер на устройствата (hdwwiz.cpl)
+	@control hdwwiz.cpl
+Игрови контролери (joy.cpl)
+	@control joy.cpl
+Сигурност и поддръжка (wscui.cpl)
+	@control wscui.cpl
+Телефон и модем (telephon.cpl)
+	@control telephon.cpl
+Bluetooth (bthprops.cpl)
+	@control bthprops.cpl
+Екран (desk.cpl)
+	@control desk.cpl
+Икони на работния плот
+	@control desk.cpl,,0
+Скрийнсейвър
+	@control desk.cpl,,1
+Разпознаване на реч (sapi.cpl)
+	@control sapi.cpl
+
+[control] Страници на контролния панел по име
+	? -
+Всички елементи на контролния панел
+	@control
+Устройства и принтери
+	@control printers
+Шрифтове
+	@control fonts
+Опции на File Explorer
+	@control folders
+Потребителски акаунти
+	@control userpasswords
+Потребителски акаунти (разширеният диалог)
+	@control userpasswords2
+Windows Tools (административни инструменти)
+	@control admintools
+Credential Manager
+	@control /name Microsoft.CredentialManager
+Център за мрежи и споделяне
+	@control /name Microsoft.NetworkAndSharingCenter
+BitLocker
+	@control /name Microsoft.BitLockerDriveEncryption
+File History
+	@control /name Microsoft.FileHistory
+Възстановяване
+	@control /name Microsoft.Recovery
+Отстраняване на проблеми
+	@control /name Microsoft.Troubleshooting
+Опции за индексиране
+	@control /name Microsoft.IndexingOptions
+Програми по подразбиране
+	@control /name Microsoft.DefaultPrograms
+Storage Spaces
+	@control /name Microsoft.StorageSpaces
+Work Folders
+	@control /name Microsoft.WorkFolders
+Център за улеснен достъп
+	@control /name Microsoft.EaseOfAccessCenter
+AutoPlay
+	@control /name Microsoft.AutoPlay
+Sync Center
+	@control /name Microsoft.SyncCenter
+Управление на цветовете
+	@control /name Microsoft.ColorManagement
+
+[sysprop] Свойства на системата, направо на нужната страница
+	? -
+Разширени
+	@SystemPropertiesAdvanced
+Име на компютъра
+	@SystemPropertiesComputerName
+Хардуер
+	@SystemPropertiesHardware
+Производителност (визуални ефекти, виртуална памет)
+	@SystemPropertiesPerformance
+Защита на системата (точки за възстановяване)
+	@SystemPropertiesProtection
+Отдалечен достъп
+	@SystemPropertiesRemote
+Data Execution Prevention
+	@SystemPropertiesDataExecutionPrevention
+
+[rundll32] Диалози, до които се стига само през rundll32
+	? -
+Променливи на средата
+	@rundll32 sysdm.cpl,EditEnvironmentVariables
+Потребителски профили
+	@rundll32 sysdm.cpl,EditUserProfiles
+Запомнени имена и пароли
+	@rundll32 keymgr.dll,KRShowKeyMgr
+Безопасно премахване на хардуер
+	@rundll32 shell32.dll,Control_RunDLL hotplug.dll
+Опции на папките
+	@rundll32 shell32.dll,Options_RunDLL 0
+Сървър за печат: драйверите
+	@rundll32 printui.dll,PrintUIEntry /s /t2
+Текстови услуги и езици за въвеждане
+	@rundll32 shell32.dll,Control_RunDLL input.dll,,{C07337D3-DB2C-4D0B-9A93-B722A6C106E2}
+Добави мрежово място
+	@rundll32 shwebsvc.dll,AddNetPlaceRunDll
+Диалогът Run
+	@rundll32 shell32.dll,#61
+Заключи работната станция
+	@rundll32 user32.dll,LockWorkStation
+Приспи машината
+	! Машината заспива веднага (или хибернира, ако хибернацията е включена).
+	@rundll32 powrprof.dll,SetSuspendState 0,1,0
+
+[mmc] MMC конзолите (.msc)
+	? -
+Управление на компютъра
+	@mmc compmgmt.msc
+Диспечер на устройствата
+	@mmc devmgmt.msc
+Управление на дисковете
+	@mmc diskmgmt.msc
+Услуги
+	@mmc services.msc
+Планировчик на задачи
+	@mmc taskschd.msc
+Преглед на събитията
+	@mmc eventvwr.msc
+Сертификати на потребителя
+	@mmc certmgr.msc
+Сертификати на машината
+	@mmc certlm.msc
+Локална групова политика (Pro)
+	@mmc gpedit.msc
+Локална политика за сигурност (Pro)
+	@mmc secpol.msc
+Локални потребители и групи (Pro)
+	@mmc lusrmgr.msc
+Защитна стена с разширена сигурност
+	@mmc wf.msc
+Споделени папки
+	@mmc fsmgmt.msc
+Монитор на производителността
+	@mmc perfmon.msc
+Резултатна политика (RSoP)
+	@mmc rsop.msc
+TPM
+	@mmc tpm.msc
+Component Services
+	@mmc comexp.msc
+WMI Control
+	@mmc wmimgmt.msc
+Управление на печата
+	@mmc printmanagement.msc
+
+[gui система] Системни прозорци
+	? -
+Диспечер на задачите
+	@taskmgr
+Монитор на ресурсите
+	@resmon
+Монитор на надеждността
+	@perfmon /rel
+Редактор на регистъра
+	@regedit
+Конфигурация на системата (msconfig)
+	@msconfig
+Системна информация
+	@msinfo32
+DirectX диагностика
+	@dxdiag
+Компоненти на Windows
+	@OptionalFeatures
+Версия на Windows
+	@winver
+Настройки на UAC
+	@UserAccountControlSettings
+Програми по подразбиране
+	@ComputerDefaults
+Активация
+	@slui
+Проверка на подписите на файловете
+	@sigverif
+Тест на WMI (wbemtest)
+	@wbemtest
+Инструмент за премахване на зловреден софтуер (MRT)
+	@mrt
+Източници на данни ODBC
+	@odbcad32
+iSCSI инициатор
+	@iscsicpl
+Самоизвличащ се архив (IExpress)
+	@iexpress
+Таблица на знаците
+	@charmap
+Редактор на собствени знаци
+	@eudcedit
+
+[gui диск] Диск, архив и възстановяване
+	? -
+Почистване на диска
+	@cleanmgr
+Почистване на диска: избери какво да помни
+	@cleanmgr /sageset:%{Номер на набора=1}
+Почистване на диска: пусни запомнения набор
+	@cleanmgr /sagerun:%{Номер на набора=1}
+Оптимизиране на дисковете
+	@dfrgui
+Възстановяване на системата
+	@rstrui
+Архивиране и възстановяване (Windows 7)
+	@sdclt
+Диск за възстановяване
+	@RecoveryDrive
+Диск за поправка
+	@recdisc
+Проверка на паметта
+	@mdsched
+Storage Spaces
+	@spaceman
+Запиши ISO на диск
+	@isoburn "%{ISO файл}"
+Сподели папка (съветник)
+	@shrpubw
+File History
+	@FileHistory
+Разгъни CAB в папка
+	@extrac32 /Y /E /L "%{Папка}" "%{CAB файл}"
+
+[gui екран] Екран, звук и въвеждане
+	? -
+Превключване на екраните (Win+P)
+	@DisplaySwitch
+Настройка на ClearType
+	@cttune
+Калибриране на цветовете
+	@dccw
+Управление на цветовете
+	@colorcpl
+Миксер на звука
+	@SndVol
+Mobility Center
+	@mblctr
+Екранна клавиатура
+	@osk
+Лупа
+	@magnify
+Калибриране на сензорния екран
+	@tabcal
+Настройки за презентация
+	@PresentationSettings
+
+[gui мрежа] Мрежа, акаунти и устройства
+	? -
+Потребителски акаунти (netplwiz)
+	@netplwiz
+Архив на запомнените пароли
+	@credwiz
+Сертификати за EFS
+	@rekeywiz
+Добавяне на хардуер
+	@hdwwiz
+Сдвояване на устройство
+	@DevicePairingWizard
+Прехвърляне на файлове по Bluetooth
+	@fsquirt
+Сканиране (съветник)
+	@wiaacmgr
+Sync Center
+	@mobsync
+Отдалечен работен плот
+	@mstsc
+Remote Assistance
+	@msra
+Принтери: помощ за printui
+	@printui /?
+
+[ms-settings] Страниците на Settings
+	? -
+Система: екран
+	@ms-settings:display
+Система: звук
+	@ms-settings:sound
+Система: известия
+	@ms-settings:notifications
+Система: захранване и батерия
+	@ms-settings:powersleep
+Система: място на диска
+	@ms-settings:storagesense
+Система: клипборд
+	@ms-settings:clipboard
+Система: отдалечен работен плот
+	@ms-settings:remotedesktop
+Система: за разработчици
+	@ms-settings:developers
+Система: активация
+	@ms-settings:activation
+Система: възстановяване
+	@ms-settings:recovery
+Система: за компютъра
+	@ms-settings:about
+Bluetooth и устройства
+	@ms-settings:bluetooth
+Принтери и скенери
+	@ms-settings:printers
+Мишка
+	@ms-settings:mousetouchpad
+Тъчпад
+	@ms-settings:devices-touchpad
+Мрежа: състояние
+	@ms-settings:network-status
+Мрежа: Wi-Fi
+	@ms-settings:network-wifi
+Мрежа: Ethernet
+	@ms-settings:network-ethernet
+Мрежа: VPN
+	@ms-settings:network-vpn
+Мрежа: прокси
+	@ms-settings:network-proxy
+Мрежа: мобилна точка за достъп
+	@ms-settings:network-mobilehotspot
+Мрежа: използвани данни
+	@ms-settings:datausage
+Персонализация: фон
+	@ms-settings:personalization-background
+Персонализация: цветове
+	@ms-settings:colors
+Персонализация: заключен екран
+	@ms-settings:lockscreen
+Персонализация: теми
+	@ms-settings:themes
+Персонализация: лента на задачите
+	@ms-settings:taskbar
+Приложения: инсталирани
+	@ms-settings:appsfeatures
+Приложения: по подразбиране
+	@ms-settings:defaultapps
+Приложения: при стартиране
+	@ms-settings:startupapps
+Приложения: допълнителни компоненти
+	@ms-settings:optionalfeatures
+Акаунти: вашите данни
+	@ms-settings:yourinfo
+Акаунти: опции за влизане
+	@ms-settings:signinoptions
+Акаунти: други потребители
+	@ms-settings:otherusers
+Час и език: дата и час
+	@ms-settings:dateandtime
+Час и език: език и регион
+	@ms-settings:regionlanguage
+Час и език: въвеждане
+	@ms-settings:typing
+Поверителност: обща
+	@ms-settings:privacy
+Поверителност: микрофон
+	@ms-settings:privacy-microphone
+Поверителност: камера
+	@ms-settings:privacy-webcam
+Поверителност: местоположение
+	@ms-settings:privacy-location
+Windows Security
+	@ms-settings:windowsdefender
+Windows Update
+	@ms-settings:windowsupdate
+Windows Update: история
+	@ms-settings:windowsupdate-history
+Windows Update: разширени опции
+	@ms-settings:windowsupdate-options
+Отстраняване на проблеми
+	@ms-settings:troubleshoot
+
+[shell] Специални папки и скрити изгледи
+	? -
+God Mode (всички задачи на едно място)
+	@explorer shell:::{ED7BA470-8E54-465E-825C-99712043E01C}
+Всички елементи на контролния панел
+	@explorer shell:::{21EC2020-3AEA-1069-A2DD-08002B30309D}
+Мрежови връзки
+	@explorer shell:::{7007ACC7-3202-11D1-AAD2-00805FC1270E}
+Устройства и принтери
+	@explorer shell:::{A8A91A66-3A7D-4424-8D24-04E180695C7A}
+Инсталирани обновления
+	@explorer shell:::{D450A8A1-9568-45C7-9C0E-B4F9FB4537BD}
+Икони в областта за известия
+	@explorer shell:::{05D7B0F4-2121-4EFF-BF6B-ED3F69B894D9}
+Кошче
+	@explorer shell:RecycleBinFolder
+Всички инсталирани приложения
+	@explorer shell:AppsFolder
+Автостарт на потребителя
+	@explorer shell:startup
+Автостарт за всички
+	@explorer shell:common startup
+Send To
+	@explorer shell:sendto
+Start менюто на потребителя
+	@explorer shell:programs
+Start менюто за всички
+	@explorer shell:common programs
+Последни документи
+	@explorer shell:recent
+Шрифтове
+	@explorer shell:fonts
+AppData (Roaming)
+	@explorer shell:appdata
+AppData (Local)
+	@explorer shell:local appdata
+Профилите на потребителите
+	@explorer shell:userprofiles

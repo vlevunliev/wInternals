@@ -1,0 +1,119 @@
+# ============================================================
+#  Пулт · процеси, услуги, задачи
+# ============================================================
+:Процеси, услуги, задачи
+
+[tasklist] Работещите процеси
+Всички, подробно
+	tasklist /v
+С услугите във всеки
+	tasklist /svc
+Кой е заредил дадена DLL
+	tasklist /m %{DLL=ntdll.dll}
+Процесите с дадено име
+	tasklist /v /fi "imagename eq %{Име=explorer.exe}"
+Увисналите
+	tasklist /fi "status eq not responding"
+С повече от N килобайта памет
+	tasklist /fi "memusage gt %{Килобайти=500000}"
+Store приложенията
+	tasklist /apps
+
+[taskkill] Спиране на процеси
+Спри по PID
+	! Процесът се убива насила. Незаписаното в него се губи.
+	taskkill /pid %{PID} /f
+Спри по име
+	! Убива ВСИЧКИ процеси с това име.
+	taskkill /im %{Име на процеса} /f
+Спри процес с децата му
+	! Убива процеса и всичко, което е пуснал.
+	taskkill /pid %{PID} /t /f
+Спри увисналите
+	! Убива всички процеси, които не отговарят.
+	taskkill /fi "status eq not responding" /f
+
+[sc] Услуги и драйвери
+Всички услуги
+	sc query type= service state= all
+Работещите услуги
+	sc query type= service
+Драйверите
+	sc query type= driver state= all
+Състояние на услуга (с PID)
+	sc queryex %{Услуга}
+Настройки на услуга
+	sc qc %{Услуга}
+Описание
+	sc qdescription %{Услуга}
+Какво става при срив
+	sc qfailure %{Услуга}
+Какво я задейства (triggers)
+	sc qtriggerinfo %{Услуга}
+Кой зависи от нея
+	sc enumdepend %{Услуга}
+Правата върху услугата (SDDL)
+	sc sdshow %{Услуга}
+Пусни
+	sc start %{Услуга}
+Спри
+	sc stop %{Услуга}
+Начин на стартиране
+	sc config %{Услуга} start= %{auto / delayed-auto / demand / disabled=demand}
+Създай услуга
+	sc create %{Име на услугата} binPath= "%{Пълен път до exe}" start= demand
+Изтрий услуга
+	! Услугата се маха от системата. Ако работи, изчезва след спирането ѝ.
+	sc delete %{Услуга}
+
+[net start] Услугите през net
+	? net help start
+Работещите услуги (с пълните имена)
+	net start
+Пусни
+	net start "%{Услуга}"
+Спри
+	net stop "%{Услуга}"
+
+[schtasks] Планировчикът на задачи
+Всички задачи
+	schtasks /query /fo table
+Всички задачи, подробно (дълго)
+	schtasks /query /fo list /v
+Една задача, подробно
+	schtasks /query /tn "%{Задача (с пътя)}" /fo list /v
+Една задача като XML
+	schtasks /query /tn "%{Задача (с пътя)}" /xml
+Пусни сега
+	schtasks /run /tn "%{Задача (с пътя)}"
+Прекъсни
+	schtasks /end /tn "%{Задача (с пътя)}"
+Изключи
+	schtasks /change /tn "%{Задача (с пътя)}" /disable
+Включи
+	schtasks /change /tn "%{Задача (с пътя)}" /enable
+Създай задача
+	schtasks /create /tn "%{Име на задачата}" /tr "%{Команда}" /sc %{Кога (DAILY/HOURLY/ONLOGON/ONSTART)=DAILY} /st %{Час=09:00}
+Създай задача като SYSTEM
+	schtasks /create /tn "%{Име на задачата}" /tr "%{Команда}" /sc %{Кога (DAILY/HOURLY/ONLOGON/ONSTART)=ONSTART} /ru SYSTEM /rl highest
+Изтрий задача
+	! Задачата се изтрива без връщане.
+	schtasks /delete /tn "%{Задача (с пътя)}" /f
+
+[runas] Пускане от друго име
+Като друг потребител (пита за парола)
+	~runas /user:%{Потребител} "%{Команда=cmd}"
+Като обикновен потребител от администраторска конзола
+	runas /trustlevel:0x20000 "%{Команда=cmd}"
+
+[tttracer] Time Travel Debugging: запис на изпълнение за WinDbg
+	? tttracer -?
+Запиши пускане на програма
+	~tttracer -out %{Папка за следата=C:\ttd} %{Програма с аргументите}
+Закачи се за работещ процес
+	~tttracer -out %{Папка за следата=C:\ttd} -attach %{PID}
+Спри всички записи
+	tttracer -stop all
+
+# Не са включени: at (файлът го има, но командата не работи от Windows 8),
+# wmic (махнат). ttdinject и mavinject са в 11-dark.menu.

@@ -1,0 +1,17 @@
+# компилирано
+/build/
+/bin/*.exe
+lib/
+backup/
+*.o
+*.ppu
+*.or
+*.lps
+
+# състояние на fguard: важи само за тази машина
+fguard.undo
+*.fedit~
+
+# сорсът на PDF прегледа не се публикува засега
+/tinyPDFViewer/
+/old/tinyPDFViewer-06.2026/

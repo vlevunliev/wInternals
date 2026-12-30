@@ -1,0 +1,414 @@
+# ============================================================
+#  Пулт · мрежа
+# ============================================================
+:Мрежа
+
+[ipconfig] IP настройки на адаптерите
+Пълни настройки
+	ipconfig /all
+DNS кешът
+	ipconfig /displaydns
+Изчисти DNS кеша
+	ipconfig /flushdns
+Освободи адреса (DHCP)
+	! Адаптерите остават без адрес, докато не пуснеш "Поднови". По отдалечена връзка ще я загубиш.
+	ipconfig /release
+Поднови адреса (DHCP)
+	ipconfig /renew
+Регистрирай името в DNS
+	ipconfig /registerdns
+
+[ping] Проверка на достъпност
+Четири пакета
+	ping %{Хост=1.1.1.1}
+Без спиране (Esc прекъсва)
+	ping -t %{Хост=1.1.1.1}
+Име по IP адрес
+	ping -a -n 1 %{IP адрес}
+Проба за MTU (без фрагментиране)
+	ping -n 2 -f -l %{Размер на пакета=1472} %{Хост=1.1.1.1}
+По IPv6
+	ping -6 %{Хост}
+
+[tracert] Маршрут до хост
+Без имена (бързо)
+	tracert -d %{Хост=1.1.1.1}
+С имена
+	tracert %{Хост}
+
+[pathping] Маршрут + загуби по всеки скок
+Маршрут и загуби (бавно, около 5 минути)
+	pathping -n %{Хост=1.1.1.1}
+
+[nslookup] DNS заявки
+Обикновена заявка
+	nslookup %{Име}
+Запис от определен тип през определен сървър
+	nslookup -type=%{Тип=MX} %{Име} %{DNS сървър=1.1.1.1}
+Отвори nslookup
+	~nslookup
+
+[netstat] Връзки и слушащи портове
+Всички връзки с PID
+	netstat -ano
+Всички връзки с имена на процесите
+	netstat -abno
+Само TCP
+	netstat -ano -p tcp
+Маршрутна таблица
+	netstat -r
+Статистика по протоколи
+	netstat -e -s
+Опресняване на 5 секунди (Esc прекъсва)
+	netstat -ano 5
+
+[netsh interface] Интерфейси и IP
+Интерфейси и състояние
+	netsh interface show interface
+IP настройки
+	netsh interface ipv4 show config
+Адреси
+	netsh interface ipv4 show addresses
+MTU по интерфейси
+	netsh interface ipv4 show subinterfaces
+Глобални TCP параметри
+	netsh interface tcp show global
+Изключени диапазони от портове (TCP)
+	netsh interface ipv4 show excludedportrange protocol=tcp
+Динамичен диапазон от портове (TCP)
+	netsh interface ipv4 show dynamicport tcp
+Статичен IP адрес
+	! Сменя адреса на интерфейса веднага. По отдалечена връзка ще я загубиш.
+	netsh interface ipv4 set address name="%{Интерфейс=Ethernet}" static %{IP адрес} %{Маска=255.255.255.0} %{Шлюз}
+Адрес от DHCP
+	netsh interface ipv4 set address name="%{Интерфейс=Ethernet}" dhcp
+Статичен DNS сървър
+	netsh interface ipv4 set dnsservers name="%{Интерфейс=Ethernet}" static %{DNS сървър=1.1.1.1} primary
+DNS от DHCP
+	netsh interface ipv4 set dnsservers name="%{Интерфейс=Ethernet}" dhcp
+Изключи интерфейс
+	! Интерфейсът спира веднага.
+	netsh interface set interface name="%{Интерфейс=Ethernet}" admin=disabled
+Включи интерфейс
+	netsh interface set interface name="%{Интерфейс=Ethernet}" admin=enabled
+Нулирай TCP/IP стека
+	! Връща всички IP настройки към началните. Иска рестарт.
+	netsh int ip reset
+
+[netsh interface portproxy] Пренасочване на портове
+Текущите пренасочвания
+	netsh interface portproxy show all
+Добави пренасочване
+	netsh interface portproxy add v4tov4 listenaddress=%{Слушай на адрес=0.0.0.0} listenport=%{Слушай на порт} connectaddress=%{Към адрес} connectport=%{Към порт}
+Махни пренасочване
+	netsh interface portproxy delete v4tov4 listenaddress=%{Слушай на адрес=0.0.0.0} listenport=%{Слушай на порт}
+
+[netsh wlan] Wi-Fi
+Състояние на връзката
+	netsh wlan show interfaces
+Запомнени мрежи
+	netsh wlan show profiles
+Запомнена мрежа с паролата
+	netsh wlan show profile name="%{Име на мрежата}" key=clear
+Мрежите наоколо (със сила на сигнала)
+	netsh wlan show networks mode=bssid
+Възможности на адаптера и драйвера
+	netsh wlan show drivers
+Доклад за Wi-Fi (HTML)
+	netsh wlan show wlanreport
+Забрави мрежа
+	netsh wlan delete profile name="%{Име на мрежата}"
+Прекъсни връзката
+	netsh wlan disconnect
+
+[netsh advfirewall] Защитната стена
+Състояние по профили
+	netsh advfirewall show allprofiles
+Всички правила (дълго)
+	netsh advfirewall firewall show rule name=all
+Едно правило
+	netsh advfirewall firewall show rule name="%{Име на правилото}" verbose
+Разреши входящ TCP порт
+	netsh advfirewall firewall add rule name="%{Име на правилото}" dir=in action=allow protocol=TCP localport=%{Порт}
+Изтрий правило
+	netsh advfirewall firewall delete rule name="%{Име на правилото}"
+Запази правилата във файл
+	netsh advfirewall export "%{Файл=C:\firewall.wfw}"
+Изключи стената
+	! Изключва защитната стена за всички профили.
+	netsh advfirewall set allprofiles state off
+Включи стената
+	netsh advfirewall set allprofiles state on
+Върни началните правила
+	! Изтрива всички твои правила и връща фабричните.
+	netsh advfirewall reset
+
+[netsh http] HTTP.sys: резервации и сертификати
+Резервации на URL
+	netsh http show urlacl
+Вързани SSL сертификати
+	netsh http show sslcert
+Кой слуша през HTTP.sys
+	netsh http show servicestate
+
+[netsh winhttp] Системното прокси (WinHTTP)
+Текущо прокси
+	netsh winhttp show proxy
+Махни проксито
+	netsh winhttp reset proxy
+
+[netsh winsock] Winsock каталогът
+Доставчици в каталога
+	netsh winsock show catalog
+Нулирай Winsock
+	! Връща каталога към началния. Маха LSP-та на VPN и антивируси. Иска рестарт.
+	netsh winsock reset
+
+[netsh trace] Запис на мрежов трафик без външни програми
+Започни запис
+	netsh trace start capture=yes tracefile=%{Файл=C:\nettrace.etl} maxsize=200
+Състояние
+	netsh trace show status
+Спри записа
+	netsh trace stop
+
+[netsh] Всичко останало
+Отвори netsh
+	~netsh
+
+[pktmon] Packet Monitor (вграденият sniffer)
+	? pktmon help
+Състояние
+	pktmon status
+Мрежови компоненти
+	pktmon list
+Филтри
+	pktmon filter list
+Добави филтър по порт
+	pktmon filter add -p %{Порт}
+Махни всички филтри
+	pktmon filter remove
+Започни запис във файл
+	pktmon start --capture --pkt-size 0 -f %{Файл=C:\pktmon.etl}
+Спри записа
+	pktmon stop
+Броячи
+	pktmon counters
+Превърни записа в текст
+	pktmon etl2txt %{Файл=C:\pktmon.etl}
+Превърни записа в pcapng (за Wireshark)
+	pktmon etl2pcap %{Файл=C:\pktmon.etl}
+
+[arp] ARP таблицата
+Таблицата
+	arp -a
+Изчисти таблицата
+	arp -d *
+
+[route] Маршрутната таблица
+Таблицата
+	route print
+Само IPv4
+	route print -4
+Добави маршрут
+	route add %{Мрежа} mask %{Маска=255.255.255.0} %{Шлюз} metric %{Метрика=10}
+Добави постоянен маршрут
+	route -p add %{Мрежа} mask %{Маска=255.255.255.0} %{Шлюз} metric %{Метрика=10}
+Изтрий маршрут
+	route delete %{Мрежа}
+
+[nbtstat] NetBIOS през TCP/IP
+Локалните имена
+	nbtstat -n
+Кешът с имена
+	nbtstat -c
+Имената на отдалечена машина по IP
+	nbtstat -A %{IP адрес}
+Изчисти и презареди кеша
+	nbtstat -R
+
+[getmac] MAC адреси
+MAC адресите на адаптерите
+	getmac /v /fo list
+
+[hostname] Името на машината
+	? -
+Име на машината
+	hostname
+
+[net use] Мрежови дискове
+	? net help use
+Текущите връзки
+	net use
+Закачи дял
+	net use %{Буква=Z:} %{Дял (\\сървър\папка)} /persistent:%{Да остане след рестарт (yes/no)=no}
+Закачи дял с друг потребител (пита за парола)
+	~net use %{Буква=Z:} %{Дял (\\сървър\папка)} /user:%{Потребител} *
+Откачи
+	net use %{Буква=Z:} /delete
+Откачи всички
+	! Откача всички мрежови дискове. Отворените файлове върху тях се затварят.
+	net use * /delete /y
+
+[net share] Споделени папки на тази машина
+	? net help share
+Споделените папки
+	net share
+Сподели папка
+	net share %{Име на дяла}=%{Папка} /grant:%{На кого=Everyone},%{Права (READ/CHANGE/FULL)=READ}
+Спри споделянето
+	net share %{Име на дяла} /delete
+
+[net session] Кой е закачен за тази машина
+	? net help session
+Сесии
+	net session
+Отворени файлове през мрежата
+	net file
+
+[net view] Споделеното на друга машина
+	? net help view
+Дяловете на машина
+	net view \\%{Компютър}
+
+[net config] Настройки на услугите Workstation и Server
+	? net help config
+Workstation
+	net config workstation
+Server
+	net config server
+Статистика на Workstation
+	net statistics workstation
+
+[curl] HTTP клиент
+	? curl --help
+Само заглавките
+	curl -sS -I %{URL}
+Съдържанието
+	curl -sS -L %{URL}
+Свали файл
+	curl -L -# -o %{Запиши като} %{URL}
+Код и време на отговора
+	curl -sS -L -o NUL -w "%%{http_code}  %%{time_total}s  %%{remote_ip}\n" %{URL}
+Подробно (TLS, заглавки)
+	curl -v -o NUL %{URL}
+Публичният ми IP адрес
+	curl -sS https://api.ipify.org
+Отворен ли е TCP порт
+	curl -v --connect-timeout 5 telnet://%{Хост}:%{Порт}
+
+[ssh] OpenSSH клиент
+	? ssh
+Свържи се
+	~ssh %{Потребител@хост}
+Свържи се на друг порт
+	~ssh -p %{Порт=22} %{Потребител@хост}
+Тунел: локален порт към отдалечена цел
+	~ssh -N -L %{Локален порт}:%{Цел (хост:порт)} %{Потребител@хост}
+SOCKS прокси на локален порт
+	~ssh -N -D %{Локален порт=1080} %{Потребител@хост}
+Версия
+	ssh -V
+
+[scp] Копиране през SSH
+	? scp
+Копирай файл
+	~scp %{Източник} %{Цел (потребител@хост:път)}
+Копирай папка
+	~scp -r %{Източник} %{Цел (потребител@хост:път)}
+
+[sftp] Файлов клиент през SSH
+	? sftp
+Свържи се
+	~sftp %{Потребител@хост}
+
+[ssh-keygen] SSH ключове
+	? ssh-keygen -?
+Нов ключ ed25519
+	~ssh-keygen -t ed25519 -C %{Коментар}
+Отпечатък на ключ
+	ssh-keygen -l -f %{Файл с ключа}
+Махни хост от known_hosts
+	ssh-keygen -R %{Хост}
+
+[ssh-keyscan] Публичните ключове на SSH сървър
+	? ssh-keyscan
+Ключовете на хост
+	ssh-keyscan %{Хост}
+
+[ssh-add] Ключовете в ssh-agent
+	? ssh-add -?
+Заредените ключове
+	ssh-add -l
+Добави ключ
+	~ssh-add %{Файл с ключа}
+
+[ssh-agent] Услугата, която държи ключовете
+	? -
+Състояние на услугата
+	sc query ssh-agent
+Да тръгва автоматично
+	sc config ssh-agent start= auto
+Пусни сега
+	net start ssh-agent
+
+[ftp] FTP клиент
+	? ftp -?
+Свържи се
+	~ftp %{Хост}
+
+[telnet] Telnet клиент
+Свържи се
+	~telnet %{Хост} %{Порт=23}
+
+[finger] Сведения за потребител на отдалечена машина
+Питай
+	finger %{Потребител@хост}
+
+[rasdial] VPN и комутируеми връзки
+Активните връзки
+	rasdial
+Свържи (със запомнените име и парола)
+	rasdial "%{Име на връзката}"
+Прекъсни
+	rasdial "%{Име на връзката}" /disconnect
+
+[netcfg] Мрежови компоненти и драйвери
+Инсталирани компоненти
+	netcfg -s n
+Изтрий всички мрежови устройства
+	! Маха ВСИЧКИ мрежови адаптери и настройките им и рестартира. Последно средство при счупена мрежа.
+	netcfg -d
+
+[bitsadmin] Фоново прехвърляне (BITS)
+Всички задачи
+	bitsadmin /list /allusers /verbose
+Свали файл през BITS
+	bitsadmin /transfer %{Име на задачата=pult} /download /priority normal %{URL} %{Пълен път за записа}
+Изчисти всички задачи
+	! Отказва всички чакащи BITS задачи, включително на Windows Update.
+	bitsadmin /reset /allusers
+
+[winrs] Команда на отдалечена машина през WinRM
+Изпълни команда
+	winrs -r:%{Компютър} %{Команда=ipconfig /all}
+
+[rpcping] Проба на RPC връзка
+Пробвай RPC към сървър
+	rpcping -t ncacn_ip_tcp -s %{Сървър} -v 2
+
+[CheckNetIsolation] Loopback за Store приложения
+	? CheckNetIsolation
+Приложения с разрешен loopback
+	CheckNetIsolation LoopbackExempt -s
+Разреши loopback на приложение
+	CheckNetIsolation LoopbackExempt -a -n=%{Package family name}
+Забрани loopback на приложение
+	CheckNetIsolation LoopbackExempt -d -n=%{Package family name}
+
+[mrinfo] Сведения от multicast рутер
+Питай рутер
+	mrinfo %{Рутер}
+
+# Не са включени: NDKPing и NDKPerfCmd (RDMA, виж 11-dark.menu).
+# Услуги, а не тулове: snmptrap, TCPSVCS, Locator, NetEvtFwdr.

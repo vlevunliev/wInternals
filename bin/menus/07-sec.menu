@@ -1,0 +1,224 @@
+# ============================================================
+#  Пулт · сигурност и акаунти
+# ============================================================
+:Сигурност и акаунти
+
+[whoami] Кой съм и какво мога
+Всичко (SID, групи, привилегии)
+	whoami /all
+Привилегиите
+	whoami /priv
+Групите
+	whoami /groups
+Logon ID на сесията
+	whoami /logonid
+
+[net user] Локални потребители
+	? net help user
+Всички потребители
+	net user
+Сведения за потребител
+	net user %{Потребител}
+Смени паролата (пита за нея)
+	~net user %{Потребител} *
+Включи или изключи акаунт
+	net user %{Потребител} /active:%{Активен (yes/no)=no}
+Изтрий потребител
+	! Акаунтът се изтрива. Профилът му остава на диска.
+	net user %{Потребител} /delete
+
+[net localgroup] Локални групи
+	? net help localgroup
+Всички групи
+	net localgroup
+Членовете на група
+	net localgroup %{Група=Administrators}
+Добави в група
+	net localgroup %{Група=Administrators} %{Потребител} /add
+Махни от група
+	net localgroup %{Група=Administrators} %{Потребител} /delete
+
+[net accounts] Политика за паролите
+	? net help accounts
+Текущата политика
+	net accounts
+Паролите да не изтичат
+	net accounts /maxpwage:unlimited
+
+[cmdkey] Запомнени имена и пароли
+Запомнените
+	cmdkey /list
+Запомни за сървър (пита за парола)
+	~cmdkey /add:%{Сървър} /user:%{Потребител} /pass
+Забрави
+	cmdkey /delete:%{Цел от списъка}
+
+[vaultcmd] Трезорите на Credential Manager
+Трезорите
+	vaultcmd /list
+Записите в Windows Credentials
+	vaultcmd /listcreds:"Windows Credentials" /all
+Записите в Web Credentials
+	vaultcmd /listcreds:"Web Credentials" /all
+
+[certutil] Сертификати, хешове, ASN.1
+	? certutil -?
+Хеш на файл
+	certutil -hashfile %{Файл} %{Алгоритъм=SHA256}
+Разчети сертификат, CRL или PKCS#7
+	certutil -dump %{Файл}
+ASN.1 структурата на файл
+	certutil -asn %{Файл}
+Провери веригата и отмяната
+	certutil -verify -urlfetch %{Сертификат}
+Личните сертификати на потребителя
+	certutil -user -store My
+Личните сертификати на машината
+	certutil -store My
+Доверените коренови
+	certutil -store Root
+Смарт карта или токен: какво има вътре
+	certutil -scinfo -silent
+Криптографските доставчици (CSP и KSP)
+	certutil -csplist
+Възстанови връзката сертификат - ключ
+	certutil -user -repairstore My %{Сериен номер на сертификата}
+Кодирай в Base64
+	certutil -encode %{Входен файл} %{Изходен файл}
+Декодирай от Base64
+	certutil -decode %{Входен файл} %{Изходен файл}
+Кешът с CRL и OCSP
+	certutil -urlcache *
+Изчисти кеша с CRL и OCSP
+	certutil -urlcache * delete
+Добави коренов сертификат
+	! Всичко, подписано от този корен, става доверено за цялата машина.
+	certutil -addstore Root %{Сертификат}
+
+[certreq] Заявки за сертификати
+	? certreq -?
+Направи заявка от INF
+	certreq -new %{INF файл} %{Изходна заявка=request.req}
+Приеми издадения сертификат
+	certreq -accept %{Сертификат}
+
+[auditpol] Политика за одит
+Какво се одитира
+	auditpol /get /category:*
+Всички подкатегории
+	auditpol /list /subcategory:*
+Запази политиката във файл
+	auditpol /backup /file:%{Файл=C:\auditpol.csv}
+Включи одит на подкатегория
+	auditpol /set /subcategory:"%{Подкатегория=Process Creation}" /success:enable /failure:enable
+Изчисти политиката
+	! Изключва целия одит.
+	auditpol /clear /y
+
+[secedit] Локалната политика за сигурност
+Изнеси политиката в INF
+	secedit /export /cfg %{Файл=C:\secpol.inf}
+Върни началната политика
+	! Връща правата върху системните папки, регистъра и политиките към фабричните.
+	secedit /configure /cfg %windir%\inf\defltbase.inf /db defltbase.sdb /verbose
+
+[gpupdate] Прилагане на груповите политики
+Приложи наново всички
+	gpupdate /force
+Само за компютъра
+	gpupdate /target:computer /force
+
+[gpresult] Кои политики действат
+Обобщение
+	gpresult /r
+Само за компютъра
+	gpresult /r /scope computer
+Пълен отчет в HTML
+	gpresult /h %{Файл=C:\gpresult.html} /f
+
+[klist] Kerberos билети
+Билетите
+	klist
+Сесиите за вход
+	klist sessions
+Изчисти билетите
+	klist purge
+
+[nltest] Домейн и защитен канал
+	? nltest /?
+Намери домейн контролер
+	nltest /dsgetdc:%{Домейн}
+Състояние на защитения канал
+	nltest /sc_query:%{Домейн}
+Доверителни връзки
+	nltest /domain_trusts
+
+[setspn] Service Principal Names
+	? setspn -?
+SPN-ите на акаунт
+	setspn -L %{Акаунт}
+Кой държи даден SPN
+	setspn -Q %{SPN}
+Повтарящи се SPN
+	setspn -X
+
+[ksetup] Kerberos настройки на машината
+Текущите
+	ksetup
+
+[dsregcmd] Връзката с Entra ID (Azure AD)
+Състояние
+	dsregcmd /status
+Напусни Entra ID
+	! Машината се отписва от организацията. Достъпът до служебните ресурси спира.
+	dsregcmd /leave
+
+[djoin] Присъединяване към домейн без връзка
+	? djoin /?
+
+[tpmtool] TPM чипът
+	? tpmtool
+Сведения за TPM
+	tpmtool getdeviceinformation
+Събери логовете на TPM
+	tpmtool gatherlogs %{Папка=C:\tpmlogs}
+
+[tpmvscmgr] Виртуални смарт карти върху TPM
+	? tpmvscmgr /?
+
+[citool] Политики на Code Integrity (WDAC)
+	? citool -h
+Действащите политики
+	citool -lp -json
+Презареди политиките
+	citool -r -json
+Добави политика
+	citool -up %{Файл с политика (.cip)} -json
+Махни политика
+	! Политиката спира да действа след рестарт.
+	citool -rp %{ID на политиката} -json
+
+[PackageInspector] Каталог от файловете на инсталатор (за WDAC)
+	? PackageInspector
+Започни следене на том
+	PackageInspector start %{Том=C:}
+Спри и запиши каталог
+	PackageInspector stop %{Том=C:} -name %{Каталог=C:\app.cat} -cdfpath %{CDF файл=C:\app.cdf}
+
+[rdpsign] Подписва .rdp файлове
+Подпиши RDP файл
+	rdpsign /sha256 %{Отпечатък на сертификата} %{RDP файл}
+
+[MpCmdRun] Microsoft Defender от командния ред (не е в System32)
+	? "%ProgramFiles%\Windows Defender\MpCmdRun.exe" -?
+Обнови сигнатурите
+	"%ProgramFiles%\Windows Defender\MpCmdRun.exe" -SignatureUpdate
+Бързо сканиране
+	"%ProgramFiles%\Windows Defender\MpCmdRun.exe" -Scan -ScanType 1
+Сканирай файл или папка
+	"%ProgramFiles%\Windows Defender\MpCmdRun.exe" -Scan -ScanType 3 -File "%{Път}"
+Събери диагностика
+	"%ProgramFiles%\Windows Defender\MpCmdRun.exe" -GetFiles
+
+# manage-bde е в 02-disk.menu, icacls и takeown в 04-files.menu.
+# CIDiag и ApplyTrustOffline са в 11-dark.menu.

@@ -1,0 +1,48 @@
+# ============================================================
+#  Пулт · броня
+#  fguard.exe трябва да е до pult.exe или в PATH.
+# ============================================================
+:Броня
+
+[fguard] Вградените защити на Windows: състояние, включване, връщане
+Състояние на всички защити
+	fguard
+Какво би включил (без да пипа нищо)
+	fguard /apply /dry
+Включи препоръчаните
+	! Включва правилата ASR, облачната и мрежовата защита на Defender и няколко настройки на Windows. Старите стойности се записват и се връщат с "Върни всичко".
+	fguard /apply /y
+ASR правилата само в режим одит
+	fguard /audit /y
+Включи една защита по име
+	fguard /apply %{Име на защитата (първата колона на състоянието)} /y
+Изключи една защита по име
+	fguard /off %{Име на защитата (първата колона на състоянието)} /y
+Върни всичко, както беше
+	! Връща всички настройки към стойностите отпреди първото включване.
+	fguard /undo /y
+
+[wevtutil] Какво са спрели защитите (журналът на Defender)
+Спряно от ASR правило (1121) и записано в одит (1122)
+	wevtutil qe "Microsoft-Windows-Windows Defender/Operational" /q:"*[System[(EventID=1121 or EventID=1122)]]" /c:%{Брой=30} /rd:true /f:text
+Спряно от защитените папки (1123) и одит (1124)
+	wevtutil qe "Microsoft-Windows-Windows Defender/Operational" /q:"*[System[(EventID=1123 or EventID=1124)]]" /c:%{Брой=30} /rd:true /f:text
+Спряно от мрежовата защита (1125 одит, 1126 блок)
+	wevtutil qe "Microsoft-Windows-Windows Defender/Operational" /q:"*[System[(EventID=1125 or EventID=1126)]]" /c:%{Брой=30} /rd:true /f:text
+Открити заплахи (1116) и действия по тях (1117)
+	wevtutil qe "Microsoft-Windows-Windows Defender/Operational" /q:"*[System[(EventID=1116 or EventID=1117)]]" /c:%{Брой=20} /rd:true /f:text
+Последните пуснати процеси с командния ред (4688)
+	wevtutil qe Security /q:"*[System[(EventID=4688)]]" /c:%{Брой=30} /rd:true /f:text
+Какво е изпълнявал PowerShell (4104)
+	wevtutil qe "Microsoft-Windows-PowerShell/Operational" /q:"*[System[(EventID=4104)]]" /c:%{Брой=10} /rd:true /f:text
+
+[gui] Windows Security
+	? -
+Отвори Windows Security
+	@windowsdefender:
+Защита от вируси и заплахи
+	@windowsdefender://threat
+Защита от криптовируси (защитените папки)
+	@windowsdefender://ransomwareprotection
+Контрол на приложенията и браузъра
+	@windowsdefender://appbrowser

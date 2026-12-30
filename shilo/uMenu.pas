@@ -23,7 +23,7 @@ uses
   MenuPath е пълният път до .menu файла. }
 procedure RunUserMenu(const MenuPath: UnicodeString; Active, Other: TPanel);
 
-{ пуска една команда (вече substituted) и чака; връща конзолата после }
+{ пуска една команда (вече substituted), чака я и показва изхода ѝ }
 procedure RunCommand(const Cmd: UnicodeString);
 
 { прост InputBox; връща False при Esc }
@@ -33,7 +33,8 @@ function InputBox(const Title, Prompt: UnicodeString;
 { Да/Не диалог; Enter/y = Да, Esc/n = Не }
 function Confirm(const Title, Text: UnicodeString): Boolean;
 
-{ пуска команда БЕЗ overlay (за цикли/тихи операции); чака края }
+{ пуска команда БЕЗ overlay и чака края. Ако всичко е наред, не казва нищо;
+  при код за изход, различен от 0, показва какво е извел тулът. }
 procedure RunSilent(const Cmd: UnicodeString);
 
 { показва текстов файл в overlay (F3 Преглед) }
@@ -46,6 +47,9 @@ procedure RunConsoleTUI(const Cmd: UnicodeString);
 function ReadFcdDir: UnicodeString;
 
 implementation
+
+const
+  MAX_ITEMS = 256;
 
 type
   TMenuItem = record
@@ -187,15 +191,18 @@ begin
   Result := n;
 end;
 
-{ ---------- %-substitution ---------- }
-function Substitute(const Cmd: UnicodeString; Active, Other: TPanel): UnicodeString;
+{ ---------- %-substitution ----------
+  False = Esc в някоя подкана: командата не се пуска. }
+function Substitute(const Cmd: UnicodeString; Active, Other: TPanel;
+                    out Res: UnicodeString): Boolean;
 var
   i: Integer;
   c, c2: WideChar;
   prompt, val: UnicodeString;
   j: Integer;
 begin
-  Result := '';
+  Result := False;
+  Res := '';
   i := 1;
   while i <= Length(Cmd) do
   begin
@@ -204,13 +211,13 @@ begin
     begin
       c2 := Cmd[i+1];
       case c2 of
-        '%': begin Result := Result + '%'; Inc(i, 2); Continue; end;
-        'f': begin Result := Result + '"' + Active.CurFull + '"'; Inc(i,2); Continue; end;
-        'p': begin Result := Result + '"' + Active.CurFull + '"'; Inc(i,2); Continue; end;
-        'd': begin Result := Result + '"' + Active.Dir + '"'; Inc(i,2); Continue; end;
-        's','t': begin Result := Result + Active.MarkedList; Inc(i,2); Continue; end;
-        'F': begin Result := Result + '"' + Other.CurFull + '"'; Inc(i,2); Continue; end;
-        'D': begin Result := Result + '"' + Other.Dir + '"'; Inc(i,2); Continue; end;
+        '%': begin Res := Res + '%'; Inc(i, 2); Continue; end;
+        'f': begin Res := Res + '"' + Active.CurFull + '"'; Inc(i,2); Continue; end;
+        'p': begin Res := Res + '"' + Active.CurFull + '"'; Inc(i,2); Continue; end;
+        'd': begin Res := Res + '"' + Active.Dir + '"'; Inc(i,2); Continue; end;
+        's','t': begin Res := Res + Active.MarkedList; Inc(i,2); Continue; end;
+        'F': begin Res := Res + '"' + Other.CurFull + '"'; Inc(i,2); Continue; end;
+        'D': begin Res := Res + '"' + Other.Dir + '"'; Inc(i,2); Continue; end;
         '{': begin
                { %{подкана} }
                j := i + 2;
@@ -218,16 +225,17 @@ begin
                while (j <= Length(Cmd)) and (Cmd[j] <> '}') do
                begin prompt := prompt + Cmd[j]; Inc(j); end;
                val := '';
-               if InputBox('Параметър', prompt, val) then
-                 Result := Result + val;
+               if not InputBox('Параметър', prompt, val) then Exit;
+               Res := Res + val;
                i := j + 1;
                Continue;
              end;
       end;
     end;
-    Result := Result + c;
+    Res := Res + c;
     Inc(i);
   end;
+  Result := True;
 end;
 
 { ---------- изпълнение ---------- }
@@ -240,65 +248,33 @@ begin
   Result := False;
 end;
 
-procedure RunCommand(const Cmd: UnicodeString);
+{ Пуска Cmd и събира каквото е извел. False = изобщо не е тръгнал.
+  Тулчетата пишат с WriteConsoleW, затова вместо тръба им се дава невидим
+  конзолен буфер, който после се прочита. }
+function RunCapture(const Cmd: UnicodeString; out Lines: TStrArr; out Code: DWORD): Boolean;
 const
   CON_TEXTMODE = 1;   { CONSOLE_TEXTMODE_BUFFER }
+  BUF_H = 2000;
 var
   si: TStartupInfoW;
   pi: TProcessInformation;
   sa: TSecurityAttributes;
-  cmdline: UnicodeString;
-  buf: PWideChar;
+  cmdline, s: UnicodeString;
   hBuf: THandle;
-  bufW, bufH: Integer;
+  bufW, nLines, y, x, last: Integer;
   sz, readAt, rowSize: TCoord;
   region: TSmallRect;
   csbi: TConsoleScreenBufferInfo;
   row: array of TCharInfo;
-  Lines: array of UnicodeString;
-  nLines, y, x, lastNonEmpty: Integer;
-  s: UnicodeString;
-  guiMode: Boolean;
-  rawCmd: UnicodeString;
 begin
-  rawCmd := Trim(Cmd);
-  if rawCmd = '' then Exit;
-
-  { водещ '@' => GUI приложение: пусни без захват, чакай, върни панелите }
-  guiMode := (rawCmd[1] = '@');
-  if guiMode then
-  begin
-    rawCmd := Trim(Copy(rawCmd, 2, MaxInt));
-    if rawCmd = '' then Exit;
-    FillChar(si, SizeOf(si), 0);
-    si.cb := SizeOf(si);
-    FillChar(pi, SizeOf(pi), 0);
-    buf := GetMem((Length(rawCmd) + 1) * SizeOf(WideChar));
-    Move(PWideChar(rawCmd)^, buf^, (Length(rawCmd) + 1) * SizeOf(WideChar));
-    if CreateProcessW(nil, buf, nil, nil, False, 0, nil, nil, si, pi) then
-    begin
-      WaitForSingleObject(pi.hProcess, INFINITE);
-      CloseHandle(pi.hThread);
-      CloseHandle(pi.hProcess);
-    end;
-    FreeMem(buf);
-    Exit;
-  end;
-
-  if HasShellMeta(rawCmd) then
-    cmdline := 'cmd.exe /c ' + rawCmd    { шел само при нужда (тръби/пренасочване) }
+  Code := 0;
+  SetLength(Lines, 0);
+  if HasShellMeta(Cmd) then
+    cmdline := 'cmd.exe /c ' + Cmd       { шел само при нужда (тръби/пренасочване) }
   else
-    cmdline := rawCmd;                   { директен CreateProcess, нула cmd.exe }
+    cmdline := Cmd;                      { директен CreateProcess, нула cmd.exe }
 
-  { "изпълнявам" индикатор, докато чакаме }
-  Box(ScrW div 2 - 15, ScrH div 2 - 1, ScrW div 2 + 15, ScrH div 2 + 1,
-      Attr(clWhite, clMagenta), True);
-  PutStr(ScrW div 2 - 12, ScrH div 2, 'Изпълнявам…', Attr(clYellow, clMagenta));
-  Flush;
-
-  { off-screen console buffer за stdout на детето (WriteConsoleW пише тук) }
   bufW := ScrW; if bufW < 120 then bufW := 120;
-  bufH := 2000;
   sa.nLength := SizeOf(sa);
   sa.lpSecurityDescriptor := nil;
   sa.bInheritHandle := True;
@@ -306,7 +282,7 @@ begin
             FILE_SHARE_READ or FILE_SHARE_WRITE, sa, CON_TEXTMODE, nil);
   if hBuf <> INVALID_HANDLE_VALUE then
   begin
-    sz.X := bufW; sz.Y := bufH;
+    sz.X := bufW; sz.Y := BUF_H;
     SetConsoleScreenBufferSize(hBuf, sz);
   end;
 
@@ -318,30 +294,34 @@ begin
   si.hStdError  := hBuf;
   FillChar(pi, SizeOf(pi), 0);
 
-  buf := GetMem((Length(cmdline) + 1) * SizeOf(WideChar));
-  Move(PWideChar(cmdline)^, buf^, (Length(cmdline) + 1) * SizeOf(WideChar));
-
-  if CreateProcessW(nil, buf, nil, nil, True, 0, nil, nil, si, pi) then
+  UniqueString(cmdline);                 { CreateProcessW пише в него }
+  Result := CreateProcessW(nil, PWideChar(cmdline), nil, nil, True, 0, nil, nil, si, pi);
+  if not Result then
+  begin
+    Code := GetLastError;
+    SetLength(Lines, 2);
+    Lines[0] := 'Не успях да пусна: ' + Copy(cmdline, 1, 200);
+    Lines[1] := 'Грешка ' + UnicodeString(IntToStr(Code)) + ': ' +
+                UnicodeString(Trim(SysErrorMessage(Code)));
+  end
+  else
   begin
     WaitForSingleObject(pi.hProcess, INFINITE);
+    GetExitCodeProcess(pi.hProcess, Code);
     CloseHandle(pi.hThread);
     CloseHandle(pi.hProcess);
 
-    { прочети написаните редове от off-screen буфера }
+    { прочети написаните редове от невидимия буфер }
     nLines := 0;
-    if (hBuf <> INVALID_HANDLE_VALUE) and
-       GetConsoleScreenBufferInfo(hBuf, csbi) then
-    begin
+    if (hBuf <> INVALID_HANDLE_VALUE) and GetConsoleScreenBufferInfo(hBuf, csbi) then
       nLines := csbi.dwCursorPosition.Y + 1;
-      if nLines > bufH then nLines := bufH;
-      if nLines < 0 then nLines := 0;
-    end;
+    if nLines > BUF_H then nLines := BUF_H;
 
     SetLength(row, bufW);
     SetLength(Lines, nLines);
     rowSize.X := bufW; rowSize.Y := 1;
     readAt.X := 0; readAt.Y := 0;
-    lastNonEmpty := -1;
+    last := -1;
     for y := 0 to nLines - 1 do
     begin
       region.Left := 0; region.Top := y;
@@ -349,58 +329,105 @@ begin
       ReadConsoleOutputW(hBuf, @row[0], rowSize, readAt, region);
       SetLength(s, bufW);
       for x := 0 to bufW - 1 do s[x + 1] := WideChar(row[x].UnicodeChar);
-      while (Length(s) > 0) and (s[Length(s)] = ' ') do
-        SetLength(s, Length(s) - 1);
+      x := bufW;
+      while (x > 0) and (s[x] = ' ') do Dec(x);
+      SetLength(s, x);
       Lines[y] := s;
-      if s <> '' then lastNonEmpty := y;
+      if s <> '' then last := y;
     end;
-    { отрежи крайните празни редове }
-    if lastNonEmpty + 1 < nLines then SetLength(Lines, lastNonEmpty + 1);
-
-    if hBuf <> INVALID_HANDLE_VALUE then CloseHandle(hBuf);
-    FreeMem(buf);
-
-    if Length(Lines) = 0 then
+    SetLength(Lines, last + 1);          { без крайните празни редове }
+    if last < 0 then
     begin
       SetLength(Lines, 1);
       Lines[0] := '(тулът не изведе нищо)';
     end;
-    ShowText('Изход: ' + Cmd, Lines);
-  end
-  else
-  begin
-    if hBuf <> INVALID_HANDLE_VALUE then CloseHandle(hBuf);
-    FreeMem(buf);
-    SetLength(Lines, 1);
-    Lines[0] := 'Не успях да пусна: ' + cmdline;
-    ShowText('Грешка', Lines);
   end;
+  if hBuf <> INVALID_HANDLE_VALUE then CloseHandle(hBuf);
+end;
+
+{ заглавие на изхода; ненулевият код се вижда веднага }
+procedure ShowResult(const Cmd: UnicodeString; const Lines: TStrArr; Started: Boolean; Code: DWORD);
+begin
+  if not Started then ShowText('Грешка', Lines)
+  else if Code <> 0 then
+    ShowText('Код ' + UnicodeString(IntToStr(LongInt(Code))) + ': ' + Cmd, Lines)
+  else ShowText('Изход: ' + Cmd, Lines);
+end;
+
+procedure RunCommand(const Cmd: UnicodeString);
+var
+  si: TStartupInfoW;
+  pi: TProcessInformation;
+  rawCmd: UnicodeString;
+  Lines: TStrArr;
+  Code: DWORD;
+  ok: Boolean;
+begin
+  rawCmd := Trim(Cmd);
+  if rawCmd = '' then Exit;
+
+  { водещ '@' => програма със собствен прозорец или екран: пусни без захват }
+  if rawCmd[1] = '@' then
+  begin
+    rawCmd := Trim(Copy(rawCmd, 2, MaxInt));
+    if rawCmd = '' then Exit;
+    FillChar(si, SizeOf(si), 0);
+    si.cb := SizeOf(si);
+    FillChar(pi, SizeOf(pi), 0);
+    UniqueString(rawCmd);
+    ok := CreateProcessW(nil, PWideChar(rawCmd), nil, nil, False, 0, nil, nil, si, pi);
+    if ok then
+    begin
+      WaitForSingleObject(pi.hProcess, INFINITE);
+      CloseHandle(pi.hThread);
+      CloseHandle(pi.hProcess);
+    end
+    else
+    begin
+      SetLength(Lines, 1);
+      Lines[0] := 'Не успях да пусна: ' + rawCmd + '  (грешка ' +
+                  UnicodeString(IntToStr(GetLastError)) + ')';
+    end;
+    ScrResume;                           { fedit рисува върху нашия екран }
+    if not ok then ShowText('Грешка', Lines);
+    Exit;
+  end;
+
+  { "изпълнявам" индикатор, докато чакаме }
+  Box(ScrW div 2 - 15, ScrH div 2 - 1, ScrW div 2 + 15, ScrH div 2 + 1,
+      Attr(clWhite, clMagenta), True);
+  PutStr(ScrW div 2 - 12, ScrH div 2, 'Изпълнявам…', Attr(clYellow, clMagenta));
+  Flush;
+
+  ok := RunCapture(rawCmd, Lines, Code);
+  ShowResult(rawCmd, Lines, ok, Code);
 end;
 
 procedure ExecItem(const It: TMenuItem; Active, Other: TPanel);
 var
   i: Integer;
   batName, l: UnicodeString;
+  ready: TStrArr;
   tmp: array[0..MAX_PATH] of WideChar;
   bat: TextFile;
 begin
   if Length(It.Cmd) = 0 then Exit;
   if Length(It.Cmd) = 1 then
   begin
-    RunCommand(Substitute(It.Cmd[0], Active, Other));
+    if Substitute(It.Cmd[0], Active, Other, l) then RunCommand(l);
     Exit;
   end;
-  { многоредова команда -> временен .cmd }
+  { многоредова команда -> временен .cmd. Първо подканите: Esc на която и да е
+    отказва целия запис. }
+  SetLength(ready, Length(It.Cmd));
+  for i := 0 to High(It.Cmd) do
+    if not Substitute(It.Cmd[i], Active, Other, ready[i]) then Exit;
   GetTempPathW(MAX_PATH, @tmp[0]);
   batName := UnicodeString(tmp) + 'shilo_menu.cmd';
   AssignFile(bat, batName);
   Rewrite(bat);
   WriteLn(bat, '@echo off');
-  for i := 0 to High(It.Cmd) do
-  begin
-    l := Substitute(It.Cmd[i], Active, Other);
-    WriteLn(bat, UTF8Encode(l));
-  end;
+  for i := 0 to High(ready) do WriteLn(bat, UTF8Encode(ready[i]));
   CloseFile(bat);
   RunCommand('cmd.exe /c "' + batName + '"');
   DeleteFileW(PWideChar(batName));
@@ -409,9 +436,9 @@ end;
 { ---------- меню UI ---------- }
 procedure RunUserMenu(const MenuPath: UnicodeString; Active, Other: TPanel);
 var
-  Items: array[0..63] of TMenuItem;
-  vis: array[0..63] of Integer;      { индекси на видимите }
-  nAll, nVis, i, sel, mw, mh, mx, my, row: Integer;
+  Items: array[0..MAX_ITEMS - 1] of TMenuItem;
+  vis: array[0..MAX_ITEMS - 1] of Integer;      { индекси на видимите }
+  nAll, nVis, i, sel, top, rows, mw, mh, mx, my, row: Integer;
   E: TKeyEvent;
   a, ah: Word;
   s: UnicodeString;
@@ -435,27 +462,38 @@ begin
   if nVis = 0 then Exit;
 
   mw := 44;
-  mh := nVis + 2;
-  mx := (ScrW - mw) div 2;
-  my := (ScrH - mh) div 2;
   sel := 0;
+  top := 0;
 
   repeat
+    { толкова реда, колкото побира екранът; останалите се превъртат }
+    rows := ScrH - 2;
+    if rows > nVis then rows := nVis;
+    if rows < 1 then rows := 1;
+    if sel < top then top := sel;
+    if sel >= top + rows then top := sel - rows + 1;
+    if top > nVis - rows then top := nVis - rows;
+    mh := rows + 1;
+    mx := (ScrW - mw) div 2;
+    my := (ScrH - mh - 1) div 2;
+
     a  := Attr(clBlack, clCyan);
     ah := Attr(clBlack, clLtGray);
     FillRect(mx, my, mx + mw, my + mh, ' ', a);
     Box(mx, my, mx + mw, my + mh, Attr(clWhite, clCyan), True);
     PutStr(mx + 2, my, ' Меню на потребителя ', Attr(clYellow, clCyan));
 
-    for row := 0 to nVis - 1 do
+    for row := 0 to rows - 1 do
     begin
-      i := vis[row];
+      i := vis[top + row];
       s := ' ' + Items[i].Hotkey + '  ' + Items[i].Title;
       while Length(s) < mw - 1 do s := s + ' ';
       if Length(s) > mw - 1 then s := Copy(s, 1, mw - 1);
-      if row = sel then PutStr(mx + 1, my + 1 + row, s, ah)
-                   else PutStr(mx + 1, my + 1 + row, s, a);
+      if top + row = sel then PutStr(mx + 1, my + 1 + row, s, ah)
+                         else PutStr(mx + 1, my + 1 + row, s, a);
     end;
+    if top > 0 then PutCh(mx + mw, my + 1, #$25B2, Attr(clYellow, clCyan));
+    if top + rows < nVis then PutCh(mx + mw, my + rows, #$25BC, Attr(clYellow, clCyan));
     Flush;
 
     ReadKey(E);
@@ -465,6 +503,8 @@ begin
         kDown:  if sel < nVis - 1 then Inc(sel) else sel := 0;
         kHome:  sel := 0;
         kEnd:   sel := nVis - 1;
+        kPgUp:  if sel > rows then Dec(sel, rows) else sel := 0;
+        kPgDn:  if sel + rows < nVis then Inc(sel, rows) else sel := nVis - 1;
         kEsc:   Exit;
         kEnter:
           begin
@@ -483,11 +523,7 @@ begin
         end;
     end
     else if E.Kind = kkResize then
-    begin
       ScrSync;
-      mx := (ScrW - mw) div 2;
-      my := (ScrH - mh) div 2;
-    end;
   until False;
 end;
 
@@ -519,7 +555,8 @@ begin
     while Length(s) < iw do s := s + ' ';
     PutStr(ix, by + 2, s, ia);
     ShowCursor(True);
-    GotoXY(ix + Length(Value), by + 2);
+    if Length(Value) < iw then GotoXY(ix + Length(Value), by + 2)
+    else GotoXY(ix + iw - 1, by + 2);
     Flush;
 
     ReadKey(E);
@@ -586,44 +623,14 @@ end;
 
 { ---------- RunSilent (без overlay) ---------- }
 procedure RunSilent(const Cmd: UnicodeString);
-const
-  CON_TEXTMODE = 1;
 var
-  si: TStartupInfoW;
-  pi: TProcessInformation;
-  sa: TSecurityAttributes;
-  hBuf: THandle;
-  buf: PWideChar;
-  cmdline: UnicodeString;
+  Lines: TStrArr;
+  Code: DWORD;
+  ok: Boolean;
 begin
   if Trim(Cmd) = '' then Exit;
-  if HasShellMeta(Cmd) then cmdline := 'cmd.exe /c ' + Cmd else cmdline := Cmd;
-
-  { off-screen буфер, за да не splat-ва WriteConsoleW тулът; не го четем }
-  sa.nLength := SizeOf(sa);
-  sa.lpSecurityDescriptor := nil;
-  sa.bInheritHandle := True;
-  hBuf := CreateConsoleScreenBuffer(GENERIC_READ or GENERIC_WRITE,
-            FILE_SHARE_READ or FILE_SHARE_WRITE, sa, CON_TEXTMODE, nil);
-
-  FillChar(si, SizeOf(si), 0);
-  si.cb := SizeOf(si);
-  si.dwFlags := STARTF_USESTDHANDLES;
-  si.hStdInput  := GetStdHandle(STD_INPUT_HANDLE);
-  si.hStdOutput := hBuf;
-  si.hStdError  := hBuf;
-  FillChar(pi, SizeOf(pi), 0);
-
-  buf := GetMem((Length(cmdline) + 1) * SizeOf(WideChar));
-  Move(PWideChar(cmdline)^, buf^, (Length(cmdline) + 1) * SizeOf(WideChar));
-  if CreateProcessW(nil, buf, nil, nil, True, 0, nil, nil, si, pi) then
-  begin
-    WaitForSingleObject(pi.hProcess, INFINITE);
-    CloseHandle(pi.hThread);
-    CloseHandle(pi.hProcess);
-  end;
-  FreeMem(buf);
-  if hBuf <> INVALID_HANDLE_VALUE then CloseHandle(hBuf);
+  ok := RunCapture(Trim(Cmd), Lines, Code);
+  if not ok or (Code <> 0) then ShowResult(Trim(Cmd), Lines, ok, Code);
 end;
 
 { ---------- ViewText (F3) ---------- }

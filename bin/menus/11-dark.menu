@@ -1,0 +1,137 @@
+# ============================================================
+#  Пулт · тъмните
+#
+#  Конзолни файлове от System32, за които няма свястна документация.
+#  Описанията са от version ресурса на самия файл плюс малкото, което
+#  се знае. Командите тук са ПРОБИ за помощ, не работещи рецепти.
+#
+#  Редът с "!" в колона 0 важи за целия файл: всяка операция, и
+#  автоматичната "Помощ", пита преди да тръгне.
+#
+#  Като разчетеш някой тул, премести го в истинското му меню.
+# ============================================================
+:Тъмните (неразчетени)
+!Неразчетен тул. Може да не познава ключа за помощ и вместо това да си свърши работата с настройките по подразбиране. По-сигурно е първо да му видиш низовете.
+
+# ---------- отстраняване на грешки и графика ----------
+
+[ttdinject] Time Travel Debugging: инжекторът зад tttracer
+Проба с -?
+	ttdinject -?
+
+[d3dconfig] D3DConfig: настройките на DirectX Control Panel от командния ред
+	? d3dconfig --help
+Проба с /?
+	d3dconfig /?
+
+[dxcap] DXCap: запис и възпроизвеждане на графична диагностика
+	? dxcap -?
+Проба с /?
+	dxcap /?
+
+[appverif] Application Verifier (конзолният вход)
+Проба с -?
+	appverif -?
+
+[aitstatic] Application Impact Telemetry: статичен анализ на exe
+Проба с -?
+	aitstatic -?
+
+# ---------- цялост на кода и доверие ----------
+
+[cidiag] CodeIntegrity Diagnostic Tool
+Проба с -?
+	cidiag -?
+
+[wincsflags] Флаговете на Windows Configuration System (WinCS)
+Какви флагове са зададени
+	wincsflags /query
+
+# ---------- дискове и хранилища ----------
+
+[spaceutil] Конзола за Storage Spaces
+Проба с -?
+	spaceutil -?
+
+[datastorecachedumptool] Изсипва кеша на Windows Data Store (AppX)
+Проба с -?
+	datastorecachedumptool -?
+
+[dtdump] DTDUMP (неизвестно)
+Проба с -?
+	dtdump -?
+
+[mcbuilder] Строи кеша с ресурси (MUI)
+Проба с -?
+	mcbuilder -?
+
+# ---------- устройства и връзки ----------
+
+[pairtool] Сдвояване: изброява, свързва и разкача устройства
+Проба с -?
+	pairtool -?
+
+[esimtool] eSIM (неизвестно)
+Проба с -?
+	esimtool -?
+
+[ndkping] RDMA ping
+Проба с -?
+	ndkping -?
+
+[ndkperfcmd] RDMA измерване на производителност
+Проба с -?
+	ndkperfcmd -?
+
+# ---------- пускане на чужд код (познати от App-V и съвместимостта) ----------
+
+[mavinject] App-V: вкарва DLL в работещ процес
+	? -
+Проба с /?
+	@mavinject /?
+
+[pcalua] Program Compatibility Assistant: пуска програма през него
+	? -
+Проба с /?
+	@pcalua /?
+
+[verclsid] Проверява CLSID на разширение на обвивката
+	? -
+Проба с /?
+	@verclsid /?
+
+[scriptrunner] App-V: пуска скриптове с изчакване и rollback
+Проба с -?
+	scriptrunner -?
+
+[cmstp] Инсталатор на профили за Connection Manager
+	? -
+Проба с /?
+	@cmstp /?
+
+[desktopimgdownldr] Сваля изображението за заключения екран (по политика)
+Проба с -?
+	desktopimgdownldr -?
+
+[provlaunch] Пуска команди от provisioning пакет
+Проба с -?
+	provlaunch -?
+
+[pwlauncher] Windows To Go: опции при зареждане (функцията е спряна)
+Състояние
+	pwlauncher /?
+
+# ---------- НЕ ги пускай слепешката ----------
+# Тези нямат запис тук нарочно. По името си вършат нещо по системата и
+# не е ясно дали изобщо имат ключ за помощ:
+#
+#   la57setup        LA57 Setup (петстепенно странициране при зареждане?)
+#   cofire           Corrupted File Recovery Client
+#   DiskSnapshot     пуска се от планирана задача (DiskFootprint)
+#   updatecli        Update Command Line Interface
+#   bfscfg           Brokering File System, настройка
+#   EEURestart       неизвестно, по името рестартира нещо
+#   ApplyTrustOffline, InfDefaultInstall, rgnupdt, runexehelper, ISM,
+#   dstokenclean, RelPost, ofdeploy, ClipUp, SbUpdateWorker
+#
+# За тях: първо низовете и импортите (fres / твоите тулове), после проба.

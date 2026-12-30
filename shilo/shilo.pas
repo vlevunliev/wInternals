@@ -4,7 +4,7 @@ program shilo;
   Суров Win32 console API, нула DLL извън kernel32/user32.
   Всички файлови операции се делегират на тулчетата през F2 менюто.
 
-    fpc -Twin32 -O2 shilo.pas     (или -Twin64)
+    fpc -Twin32 -O2 -Fu..\common shilo.pas     (или -Twin64)
 
   Файлове до exe-то:
     shilo.menu  - потребителското меню (MC-съвместимо)
@@ -107,6 +107,7 @@ end;
 
 procedure Redraw;
 begin
+  Layout;                             { екранът може да е сменил размера си }
   ScrClear(Attr(clLtGray, clBlack));
   Left.Draw;
   Right.Draw;
@@ -187,11 +188,17 @@ end;
 procedure DoMkDir;
 var
   name: UnicodeString;
+  msg: TStrArr;
 begin
   name := '';
   if not InputBox('Нова папка', 'Име:', name) then Exit;
   if Trim(name) = '' then Exit;
-  CreateDirectoryW(PWideChar(Active.Dir + name), nil);
+  if not CreateDirectoryW(PWideChar(Active.Dir + name), nil) then
+  begin
+    SetLength(msg, 1);
+    msg[0] := 'Папката не се създаде: ' + UnicodeString(Trim(SysErrorMessage(GetLastError)));
+    ShowText('Грешка', msg);
+  end;
   Left.Reload; Right.Reload;
 end;
 
@@ -235,7 +242,7 @@ procedure HandleKey(const E: TKeyEvent);
 begin
   case E.Kind of
     kkResize:
-      begin ScrSync; Layout; end;
+      ScrSync;
 
     kkSpecial:
       case E.Code of
